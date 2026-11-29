@@ -7,8 +7,8 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
-export const TASK_STATUSES = ["todo", "in-progress", "done"] as const;
-export const TASK_PRIORITIES = ["low", "medium", "high"] as const;
+// Enums come from the pure domain module so storage and validation share one source of truth.
+import { TASK_PRIORITIES, TASK_STATUSES } from "../features/tasks/domain";
 
 export const tasks = sqliteTable(
   "tasks",

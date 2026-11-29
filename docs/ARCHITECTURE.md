@@ -45,6 +45,7 @@ drizzle/                     # generated SQL migrations (committed)
 
 - `app/` and other features import a feature only through `@/features/<f>` or `@/features/<f>/server`, never its internal files.
 - Only `server/repository.ts` imports `@/db`.
+- Exception: `db/schema.ts` imports status/priority enums from `features/tasks/domain.ts` (pure module) so storage and validation share one source of truth.
 - `components/` and `client/` never import `server/`.
 - `schemas.ts` and `domain.ts` are pure (no DB, no React), so both sides can use them and they are easy to unit-test.
 
