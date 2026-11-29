@@ -1,0 +1,69 @@
+# Architecture
+
+DevLog is a single Next.js app: UI, REST API, and in-product agents run in one process, and data lives in a local SQLite file.
+
+## Decisions
+
+| Topic | Decision |
+|---|---|
+| Folder structure | Feature-based: `src/features/<feature>/` |
+| Server layers | route handler (HTTP + zod) → service (rules) → repository (Drizzle only) |
+| Domain rules | Pure functions in `domain.ts`, no DB access (status → `completedAt`, priority weight, nesting check) |
+| Agents' data access | Agent tools call the tasks service directly, so they go through the same rules and validation as REST |
+| Module boundaries | `import "server-only"` in db / service / repository / agents, plus public entry points per feature |
+| Entry points | `features/<f>/index.ts` — client-safe code (types, schemas, components, hooks); `features/<f>/server.ts` — server API for routes and agents |
+| Drizzle schema | Central: `src/db/schema.ts` (one place for drizzle-kit and migrations) |
+| Dates | SQLite `integer` with `mode: "timestamp_ms"`, ISO strings in JSON |
+| Main page rendering | Client-side list: `page.tsx` is a thin wrapper, data comes through react-query from `/api/tasks` |
+| Client data layer | Typed `api-client` → react-query hooks → `taskKeys` query-key factory |
+
+## Structure
+
+```
+src/
+  app/                       # routes only, no business logic
+    page.tsx                 # renders <TaskBoard/>
+    api/tasks/route.ts       # GET list, POST create
+    api/tasks/[id]/route.ts  # GET (with subtasks), PATCH, DELETE
+  features/
+    tasks/
+      index.ts               # PUBLIC, client-safe
+      server.ts              # PUBLIC, server-only
+      schemas.ts             # zod schemas + DTO types (shared by client and server)
+      domain.ts              # pure rules
+      server/                # repository.ts, service.ts
+      client/                # api-client.ts, query-keys.ts, hooks.ts, use-task-filters.ts
+      components/            # TaskBoard, TaskCard, TaskSheet, ...
+    agents/                  # next stage
+  components/ui/             # shadcn primitives
+  db/                        # schema.ts, client.ts (auto-migrate), seed.ts
+  lib/                       # cross-cutting helpers (cn, http)
+drizzle/                     # generated SQL migrations (committed)
+```
+
+## Import rules
+
+- `app/` and other features import a feature only through `@/features/<f>` or `@/features/<f>/server`, never its internal files.
+- Only `server/repository.ts` imports `@/db`.
+- `components/` and `client/` never import `server/`.
+- `schemas.ts` and `domain.ts` are pure (no DB, no React), so both sides can use them and they are easy to unit-test.
+
+## Request flow
+
+```
+TaskCard ── useUpdateTask() ── api-client PATCH /api/tasks/12
+                                   │
+                         route handler: parse JSON, zod-validate
+                                   │
+                  tasksService.update(): domain rules (completedAt, nesting)
+                                   │
+                    repository: Drizzle → SQLite (data/devlog.db)
+```
+
+An agent tool runs the same service call without the HTTP hop: `tool → tasksService.update()`.
+
+## Errors
+
+- The service throws `NotFoundError` or `DomainError`.
+- `lib/http.ts` maps errors to responses: zod or domain errors → 400 `{ error, fieldErrors? }`, `NotFoundError` → 404, anything else → 500 `{ error }`.
+- On the client, `api-client` throws `ApiError` with the same fields. Forms show `fieldErrors` under the inputs; everything else shows a toast.
