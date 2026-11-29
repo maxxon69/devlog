@@ -16,6 +16,11 @@
   - The scaffolded `.gitignore` uses `.env*`, which would also ignore `.env.example`. Added `!.env.example`.
   - npm 11 blocks dependency install scripts unless they are approved. Approved `better-sqlite3` and `esbuild` (`allowScripts` in package.json).
 
+### Storage choice: SQLite and its limits
+
+- The agent suggested **SQLite** (a file at `./data/devlog.db`) because the data survives page reloads and dev-server restarts with no extra infrastructure.
+- What the agent's suggestion did not account for: SQLite only persists locally. On a Vercel deploy the default filesystem is temporary, and the files are wiped on every new deploy or restart. To get real persistence there, it needs extra setup, for example a hosted SQLite-compatible database (Turso/libSQL) or a managed database (Postgres). For this assignment that is acceptable because the spec only asks for a local run, but it is a known limitation.
+
 ## Key prompts
 
 _TODO (3–5)_
