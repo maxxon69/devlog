@@ -78,3 +78,25 @@ export type Task = {
 
 export type TaskListItem = Task & { subtaskCount: number; subtaskDoneCount: number };
 export type TaskWithSubtasks = Task & { subtasks: Task[] };
+
+/**
+ * Form schema for the task Sheet (create and edit).
+ * Description is required only for top-level tasks, same rule as the API.
+ */
+export function taskFormSchema({ isSubtask }: { isSubtask: boolean }) {
+  return z
+    .object({
+      title: titleSchema,
+      description: descriptionSchema,
+      status: taskStatusSchema,
+      priority: taskPrioritySchema,
+    })
+    .superRefine((value, ctx) => {
+      if (!isSubtask && value.description.length === 0) {
+        ctx.addIssue({ code: "custom", path: ["description"], message: "Description is required" });
+      }
+    });
+}
+
+export type TaskFormInput = z.input<ReturnType<typeof taskFormSchema>>;
+export type TaskFormValues = z.output<ReturnType<typeof taskFormSchema>>;

@@ -14,7 +14,8 @@ export type Db = ReturnType<typeof createDb>;
  * pending migrations from ./drizzle. Shared by the app and CLI scripts.
  */
 export function createDb(file = process.env.DATABASE_URL ?? "./data/devlog.db") {
-  const dbFile = path.resolve(file);
+  // Runtime paths: tell Turbopack not to trace them at build time.
+  const dbFile = path.resolve(/*turbopackIgnore: true*/ file);
   fs.mkdirSync(path.dirname(dbFile), { recursive: true });
 
   const sqlite = new Database(dbFile);
@@ -22,6 +23,6 @@ export function createDb(file = process.env.DATABASE_URL ?? "./data/devlog.db") 
   sqlite.pragma("foreign_keys = ON");
 
   const db = drizzle(sqlite, { schema });
-  migrate(db, { migrationsFolder: path.resolve("./drizzle") });
+  migrate(db, { migrationsFolder: path.resolve(/*turbopackIgnore: true*/ "./drizzle") });
   return db;
 }
