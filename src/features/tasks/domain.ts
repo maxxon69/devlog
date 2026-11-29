@@ -2,6 +2,9 @@
  * Pure task rules. No DB, no React — used by the service, the UI and agents,
  * and covered by unit tests.
  */
+import { DomainError } from "@/lib/errors";
+
+export { DomainError, NotFoundError } from "@/lib/errors";
 
 export const TASK_STATUSES = ["todo", "in-progress", "done"] as const;
 export const TASK_PRIORITIES = ["low", "medium", "high"] as const;
@@ -17,25 +20,6 @@ export const PRIORITY_WEIGHT: Record<TaskPriority, number> = {
 
 export const TITLE_MAX = 200;
 export const DESCRIPTION_MAX = 5000;
-
-/** A rule was violated by valid-looking input (maps to HTTP 400). */
-export class DomainError extends Error {
-  constructor(
-    message: string,
-    readonly field?: string,
-  ) {
-    super(message);
-    this.name = "DomainError";
-  }
-}
-
-/** The requested task does not exist (maps to HTTP 404). */
-export class NotFoundError extends Error {
-  constructor(message = "Task not found") {
-    super(message);
-    this.name = "NotFoundError";
-  }
-}
 
 /**
  * Returns the `completedAt` value after a status change: set when the task

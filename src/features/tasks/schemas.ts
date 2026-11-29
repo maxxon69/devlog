@@ -51,7 +51,10 @@ export const listTasksQuerySchema = z.object({
   order: z.enum(["asc", "desc"]).default("desc"),
 });
 
-export const taskIdSchema = z.coerce.number().int().positive();
+export const taskIdSchema = z.coerce
+  .number({ error: "Invalid task id" })
+  .int("Invalid task id")
+  .positive("Invalid task id");
 
 export type CreateTaskInput = z.input<typeof createTaskSchema>;
 export type CreateTask = z.output<typeof createTaskSchema>;
