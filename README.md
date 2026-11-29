@@ -24,6 +24,7 @@ Open http://localhost:3000. The SQLite database is created automatically at `./d
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests (Vitest) |
 | `npm run db:generate` | Generate SQL migrations from the Drizzle schema |
+| `npm run db:seed` | Demo data (`-- --reset` replaces existing tasks) |
 | `npm run db:studio` | Browse the database in Drizzle Studio |
 
 ## Tech stack
@@ -37,7 +38,19 @@ Open http://localhost:3000. The SQLite database is created automatically at `./d
 
 ## Architecture
 
-_TODO_
+Feature-based Next.js app; route handlers → service → repository (Drizzle/SQLite). Details, module boundaries and the request flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Agreed CRUD behaviour: [docs/CRUD_SPEC.md](docs/CRUD_SPEC.md).
+
+### API
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/tasks?status=&sort=date\|priority&order=asc\|desc` | Top-level tasks with subtask counters |
+| `POST` | `/api/tasks` | Create a task (`parentId` creates a subtask) |
+| `GET` | `/api/tasks/:id` | Task with `subtasks` |
+| `PATCH` | `/api/tasks/:id` | Partial update |
+| `DELETE` | `/api/tasks/:id` | Delete (subtasks cascade) |
+
+Errors: `{ error, fieldErrors? }` with 400 / 404 / 500.
 
 ## In-product agents
 
