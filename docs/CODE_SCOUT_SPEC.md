@@ -16,7 +16,7 @@ Engineering tasks in a tracker are written without the code in front of you: "Im
 
 - ✅ Shape: a standalone Code Scout agent **plus** shared read-only repo tools that other agents can use.
 - ✅ Repo access: **snapshot at connect time**. On Connect/Resync all eligible text files at one commit SHA are stored locally; tools read only the snapshot (no GitHub calls during an agent run).
-- ✅ Demo repo: `reelcraft`, plausible (not necessarily runnable) TypeScript code of a vertical micro-drama video generator, with planted cases (see "Seed cases").
+- ✅ Demo repo: [`maxxon69/reelcraft`](https://github.com/maxxon69/reelcraft), plausible (not necessarily runnable) TypeScript code of a vertical micro-drama video generator, with planted cases (see "Seed cases").
 - ✅ Built on the existing agents runner (`src/features/agents/server/run-agent.ts`: `AgentDefinition`, step limit, timeout, one repair attempt, mock mode, trace).
 - ✅ Implementation happens in the `code-scout` worktree, in parallel with other agent work on `main`.
 - ✅ Step limit → **partial brief**, not an error: on the last allowed step the agent is forced to answer and the brief gets `partial: true`. Needs a small option in the shared runner (e.g. `onStepLimit: "force-answer"`); the runner is being changed on `main`, so this is coordinated at merge time.
@@ -117,7 +117,7 @@ The tree (all paths, including skipped ones, with a `skipped` reason) is stored 
 
 `GITHUB_TOKEN` (optional, `.env.example`): when set, sent as a bearer token to raise rate limits. Never required.
 
-Storage ❓ (proposed): tables `linked_repos` (one row: owner, name, branch, sha, syncedAt, fileCount, totalBytes) and `repo_files` (repoId, path, size, skippedReason, content nullable). Resync replaces the snapshot in one transaction.
+Storage ✅: tables `linked_repos` (one row: owner, name, branch, sha, syncedAt, fileCount, totalBytes) and `repo_files` (repoId, path, size, skippedReason, content nullable). Resync replaces the snapshot in one transaction.
 
 ## Repo tools (shared, read-only)
 
@@ -130,7 +130,7 @@ All tools read the snapshot only, validate input with zod, and return errors as 
 | `search_code` | `query`, `pathPrefix?`, `regex?` | matches `{ path, line, preview }` | ≤ 30 matches, preview ≤ 200 chars |
 | `read_file` | `path`, `startLine?`, `endLine?` | numbered lines + `totalLines` | ≤ 300 lines per call |
 
-Per-run read budget ❓ (proposed ~60 KB of returned content across all calls); when exceeded, tools return `{ error: "budget_exhausted" }` and the prompt tells the model to finish.
+Per-run read budget ✅ (60 KB of returned content across all calls); when exceeded, tools return `{ error: "budget_exhausted" }` and the prompt tells the model to finish.
 
 `not_found` returns up to 3 closest paths (by basename) to stop the model from guessing.
 
@@ -140,7 +140,7 @@ Input: `taskId` (+ the task's title, description, subtasks loaded by the service
 
 Loop: the model decides what to read next. The expected pattern is overview → search/list → read → (repeat) → final answer. Nothing forces this order.
 
-Limits ❓ (proposed): `maxSteps: 12`, `timeoutMs: 90_000`.
+Limits ✅: `maxSteps: 12`, `timeoutMs: 90_000`.
 
 Stop conditions:
 - the model returns the final structured output (normal);
@@ -178,7 +178,7 @@ Prompt rules:
 - if the task mentions a module that does not exist, say so (`not_found`) instead of inventing one;
 - if the code already does what the task asks, use `already_implemented` and cite where.
 
-Persistence ❓ (proposed): table `code_briefs` (taskId unique, sha, brief JSON, trace JSON, createdAt). Re-scout overwrites.
+Persistence ✅: table `code_briefs` (taskId unique, sha, brief JSON, trace JSON, createdAt). Re-scout overwrites.
 
 Mock mode: deterministic brief for the seeded reelcraft tasks (by title), generic `not_found` otherwise; goes through `validate` like a real result.
 
@@ -193,7 +193,7 @@ Mock mode: deterministic brief for the seeded reelcraft tasks (by title), generi
 | `GET` | `/api/repo` | Linked repo or `null` |
 | `PUT` | `/api/repo` | `{ url, branch? }` → connect / replace, fetch snapshot |
 | `POST` | `/api/repo/resync` | Re-fetch at the branch head |
-| `DELETE` | `/api/repo` | Disconnect (deletes snapshot; briefs ❓ kept as stale or deleted) |
+| `DELETE` | `/api/repo` | Disconnect: deletes the snapshot **and all code briefs** ✅ |
 | `GET` | `/api/tasks/:id/code-brief` | Saved brief or 404 |
 | `POST` | `/api/agents/code-scout` | `{ taskId }` → run, save, return `{ result, trace, mock }` |
 
@@ -231,10 +231,10 @@ Mock mode: deterministic brief for the seeded reelcraft tasks (by title), generi
 ## Open questions (❓ summary)
 
 1. ~~Step limit~~ → partial brief ✅
-2. Storage tables as proposed?
+2. ~~Storage tables~~ → as proposed ✅
 3. ~~Decomposition~~ → brief as context only ✅
-4. Disconnect: keep briefs as stale or delete them?
+4. ~~Disconnect~~ → delete briefs ✅
 5. ~~Auto-scout~~ → manual only ✅
 6. Where Code context sits in the task sheet (above or below subtasks)? Wireframes above assume **below the description, above subtasks**.
-7. Limits: steps 12, timeout 90 s, read budget 60 KB, repo ≤ 300 files / 2 MB?
-8. Who publishes `reelcraft` on GitHub and under which account/name?
+7. ~~Limits~~ → steps 12, timeout 90 s, read budget 60 KB, repo ≤ 300 files / 2 MB ✅
+8. ~~Demo repo~~ → published at https://github.com/maxxon69/reelcraft ✅
