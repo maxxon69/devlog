@@ -13,17 +13,19 @@ Task spec: [docs/SPEC.md](docs/SPEC.md).
 
 ## Quick start
 
+Requires **Node.js 22+**.
+
 ```bash
 cp .env.example .env    # add OPENAI_API_KEY, or leave it empty for mock mode
 npm install
-npm run db:seed         # demo tasks (-- --reset replaces existing ones)
+npm run db:seed         # demo tasks (or the "Load demo data" button in the app)
 npm run dev             # http://localhost:3000, SQLite DB is created and migrated automatically
 ```
 
 ## 2-minute tour
 
 1. **Today → Plan my day.** Agent A proposes where to start. Open "How the agent decided" to see the tool calls.
-2. **Header → Connect repo →** `https://github.com/maxxon69/reelcraft`. This is a demo repo (vertical micro-drama video generator) with planted cases for Code Scout.
+2. **Header → Connect repo →** click the `maxxon69/reelcraft` example under the URL field. This is a demo repo (vertical micro-drama video generator) with planted cases for Code Scout.
 3. Open **"Episodes render in 16:9 instead of 9:16" → Scout code.** The brief should point at the hard-coded `1920:1080` in `src/render/ffmpeg.ts`.
 4. Same task → **Break down with AI.** The subtasks now name the files from the brief.
 5. Try the other seeded cases: **"Add burned-in subtitles"** (already implemented), **"Switch video provider to Kling"** (the module doesn't exist, even though the task says it does), **"Improve search"** (vague → clarifying questions).
@@ -44,7 +46,7 @@ Agreed specs: [docs/AGENTS_SPEC.md](docs/AGENTS_SPEC.md) (foundation, A, B), [do
 
 ### How every agent works
 
-- **One runner** (`src/features/agents/server/run-agent.ts`) on the AI SDK `ToolLoopAgent`. Tools are read-only. **No agent writes data**: whatever it proposes, the user confirms in the UI.
+- **One runner** (`src/features/agents/server/run-agent.ts`) on the AI SDK `ToolLoopAgent`. Tools are read-only. **No agent changes tasks**: whatever it proposes, the user confirms in the UI. The only thing an agent saves itself is Code Scout's brief (advice attached to the task).
 - **Limits:** 8 steps and 60 s per run, unless an agent says otherwise below.
 - **Validation:** the final answer is parsed with zod, then checked by domain rules in code. On failure the model gets the issues back and has **one** repair attempt. A second failure is an `invalid_output` error (502). Step limit and timeout are 504.
 - **Trace:** every response carries the steps, tool calls, repair issues and tokens. The UI shows them under "How the agent decided".
@@ -121,6 +123,7 @@ Feature folders (`src/features/{tasks,agents,repo}`), each with route handlers �
 | `GET` / `POST` | `/api/agents/code-scout` | Agent D: saved brief (`?taskId=`) / run and save `{ taskId }` |
 | `GET` / `PUT` / `DELETE` | `/api/repo` | Linked repo / connect `{ url, branch? }` / disconnect |
 | `POST` | `/api/repo/resync` | Re-download the snapshot at the branch head |
+| `POST` | `/api/demo-data` | Load demo tasks (`{ reset: true }` replaces all tasks) |
 
 Errors: `{ error, fieldErrors?, code? }` with 400 / 404 / 500; agent failures 502 / 504 with `code`.
 
