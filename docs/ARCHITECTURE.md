@@ -11,7 +11,7 @@ DevLog is a single Next.js app: UI, REST API, and in-product agents run in one p
 | Domain rules | Pure functions in `domain.ts`, no DB access (status → `completedAt`, priority weight, nesting check) |
 | Agents' data access | Agent tools call the tasks service directly, so they go through the same rules and validation as REST |
 | Module boundaries | `import "server-only"` in db / service / repository / agents, plus public entry points per feature |
-| Entry points | `features/<f>/index.ts` — client-safe code (types, schemas, components, hooks); `features/<f>/server.ts` — server API for routes and agents |
+| Entry points | `features/<f>/index.ts` — client-safe code (types, schemas, components, hooks); `features/<f>/core.ts` — pure rules and schemas only (no React), for other features' pure modules; `features/<f>/server.ts` — server API for routes and agents |
 | Drizzle schema | Central: `src/db/schema.ts` (one place for drizzle-kit and migrations) |
 | Dates | SQLite `integer` with `mode: "timestamp_ms"`, ISO strings in JSON |
 | Main page rendering | Client-side list: `page.tsx` is a thin wrapper, data comes through react-query from `/api/tasks` |
@@ -28,6 +28,7 @@ src/
   features/
     tasks/
       index.ts               # PUBLIC, client-safe
+      core.ts                # PUBLIC, pure (domain + schemas)
       server.ts              # PUBLIC, server-only
       schemas.ts             # zod schemas + DTO types (shared by client and server)
       domain.ts              # pure rules
@@ -46,7 +47,7 @@ drizzle/                     # generated SQL migrations (committed)
 
 Enforced by `no-restricted-imports` in `eslint.config.mjs`: a violation fails `npm run lint`.
 
-- `app/` and other features import a feature only through `@/features/<f>` or `@/features/<f>/server`, never its internal files.
+- `app/` and other features import a feature only through `@/features/<f>`, `@/features/<f>/core` or `@/features/<f>/server`, never its internal files.
 - Only `server/repository.ts` imports `@/db`.
 - Exception: `db/schema.ts` imports status/priority enums from `features/tasks/domain.ts` (pure module) so storage and validation share one source of truth.
 - `components/` and `client/` never import `server/`.

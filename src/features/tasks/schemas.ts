@@ -4,7 +4,7 @@
  */
 import { z } from "zod";
 
-import { DESCRIPTION_MAX, TASK_PRIORITIES, TASK_STATUSES, TITLE_MAX } from "./domain";
+import { DESCRIPTION_MAX, SUBTASK_BATCH_MAX, TASK_PRIORITIES, TASK_STATUSES, TITLE_MAX } from "./domain";
 
 export const taskStatusSchema = z.enum(TASK_STATUSES);
 export const taskPrioritySchema = z.enum(TASK_PRIORITIES);
@@ -45,6 +45,20 @@ export const updateTaskSchema = z
   .partial()
   .refine((value) => Object.keys(value).length > 0, "Nothing to update");
 
+/** POST /api/tasks/[id]/subtasks: create several subtasks at once (agent decomposition). */
+export const createSubtasksSchema = z.object({
+  subtasks: z
+    .array(
+      z.object({
+        title: titleSchema,
+        description: descriptionSchema.default(""),
+        priority: taskPrioritySchema.default("medium"),
+      }),
+    )
+    .min(1, "Select at least one subtask")
+    .max(SUBTASK_BATCH_MAX, `Add at most ${SUBTASK_BATCH_MAX} subtasks at a time`),
+});
+
 export const listTasksQuerySchema = z.object({
   status: taskStatusSchema.optional(),
   sort: z.enum(["date", "priority"]).default("date"),
@@ -59,6 +73,7 @@ export const taskIdSchema = z.coerce
 export type CreateTaskInput = z.input<typeof createTaskSchema>;
 export type CreateTask = z.output<typeof createTaskSchema>;
 export type UpdateTask = z.output<typeof updateTaskSchema>;
+export type CreateSubtasksInput = z.input<typeof createSubtasksSchema>;
 export type ListTasksQuery = z.output<typeof listTasksQuerySchema>;
 export type TaskSort = ListTasksQuery["sort"];
 export type SortOrder = ListTasksQuery["order"];

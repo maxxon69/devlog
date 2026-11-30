@@ -1,4 +1,5 @@
 import type {
+  CreateSubtasksInput,
   CreateTaskInput,
   ListTasksQuery,
   Task,
@@ -43,6 +44,12 @@ export const tasksApi = {
   },
   create(input: CreateTaskInput) {
     return request<Task>("/api/tasks", { method: "POST", body: JSON.stringify(input) });
+  },
+  createSubtasks(parentId: number, input: CreateSubtasksInput) {
+    return request<{ subtasks: Task[] }>(`/api/tasks/${parentId}/subtasks`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   },
   update(id: number, patch: UpdateTask) {
     return request<Task>(`/api/tasks/${id}`, { method: "PATCH", body: JSON.stringify(patch) });

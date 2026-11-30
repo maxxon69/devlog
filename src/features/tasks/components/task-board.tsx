@@ -4,12 +4,16 @@ import { useState } from "react";
 
 import { useTasks, useUpdateTaskStatus } from "../client/hooks";
 import { useTaskFilters } from "../client/use-task-filters";
+import type { SubtaskToolsSlot } from "./subtask-section";
 import { TaskList } from "./task-list";
 import { type SheetTarget, TaskSheet } from "./task-sheet";
 import { TaskToolbar } from "./task-toolbar";
 
-/** Main screen: toolbar + task list + create/details Sheet. */
-export function TaskBoard() {
+/**
+ * Main screen: toolbar + task list + create/details Sheet.
+ * `subtaskTools` renders extra tools (e.g. AI decomposition) in a top-level task's Subtasks section.
+ */
+export function TaskBoard({ subtaskTools }: { subtaskTools?: SubtaskToolsSlot } = {}) {
   const { filters, setFilters } = useTaskFilters();
   const tasksQuery = useTasks(filters);
   const updateStatus = useUpdateTaskStatus();
@@ -34,7 +38,7 @@ export function TaskBoard() {
         onStatusChange={(id, status) => updateStatus.mutate({ id, status })}
       />
 
-      <TaskSheet target={sheet} onTargetChange={setSheet} />
+      <TaskSheet target={sheet} onTargetChange={setSheet} subtaskTools={subtaskTools} />
     </div>
   );
 }

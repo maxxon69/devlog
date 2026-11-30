@@ -1,26 +1,31 @@
 "use client";
 
 import { ChevronRightIcon, Loader2Icon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 import { TITLE_MAX } from "../domain";
-import type { Task } from "../schemas";
+import type { Task, TaskWithSubtasks } from "../schemas";
 import { useCreateTask } from "../client/hooks";
 import { PriorityIcon } from "./priority-icon";
 import { StatusIcon } from "./status-icon";
 import { PRIORITY_LABEL, STATUS_LABEL } from "./task-meta";
 
+/** Renders extra tools for a top-level task's Subtasks section (filled by other features). */
+export type SubtaskToolsSlot = (task: TaskWithSubtasks) => ReactNode;
+
 type Props = {
   parentId: number;
   subtasks: Task[];
   onOpenSubtask: (id: number) => void;
+  /** Extra tools shown under the quick-add field (e.g. AI decomposition). */
+  tools?: ReactNode;
 };
 
-export function SubtaskSection({ parentId, subtasks, onOpenSubtask }: Props) {
+export function SubtaskSection({ parentId, subtasks, onOpenSubtask, tools }: Props) {
   const [title, setTitle] = useState("");
   const createTask = useCreateTask();
   const done = subtasks.filter((s) => s.status === "done").length;
@@ -97,6 +102,8 @@ export function SubtaskSection({ parentId, subtasks, onOpenSubtask }: Props) {
           <Loader2Icon className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
         )}
       </div>
+
+      {tools}
     </section>
   );
 }

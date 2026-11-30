@@ -1,5 +1,8 @@
 /** Public client-safe API of the tasks feature. Server code lives in ./server. */
+export { useCreateSubtasks } from "./client/hooks";
+export { PriorityIcon } from "./components/priority-icon";
+export type { SubtaskToolsSlot } from "./components/subtask-section";
 export { TaskBoard } from "./components/task-board";
+export { PRIORITY_LABEL } from "./components/task-meta";
 export { TaskListSkeleton } from "./components/task-card-skeleton";
-export * from "./domain";
-export * from "./schemas";
+export * from "./core";

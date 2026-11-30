@@ -106,6 +106,18 @@ describe("runAgent", () => {
     expect(repairPrompt).toContain("rejected by validation");
   });
 
+  it("keeps the first attempt's tool calls in the repair history", async () => {
+    const { model, promise } = run([
+      { toolCalls: [{ name: "lookup", input: { word: "kiwi" } }] },
+      { text: "not json" },
+      { json: { items: ["kiwi"] } },
+    ]);
+    await promise;
+    const repairPrompt = JSON.stringify(model.doGenerateCalls[2].prompt);
+    expect(repairPrompt).toContain("kiwi");
+    expect(repairPrompt).toContain("not json");
+  });
+
   it("repairs output that breaks a domain rule", async () => {
     const { model, promise } = run([{ json: { items: ["apple", "apple"] } }, { json: { items: ["apple", "pear"] } }]);
     const { output, trace } = await promise;

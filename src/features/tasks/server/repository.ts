@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, like, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { db } from "@/db/client";
@@ -70,6 +70,40 @@ export const tasksRepository = {
 
   insert(values: NewTaskRow): TaskRow {
     return db.insert(tasks).values(values).returning().get();
+  },
+
+  /** Inserts all rows in one transaction: either every row is created or none. */
+  insertMany(values: NewTaskRow[]): TaskRow[] {
+    return db.transaction((tx) => values.map((v) => tx.insert(tasks).values(v).returning().get()));
+  },
+
+  /**
+   * Tasks (top-level and subtasks) whose title or description contains any of
+   * the words, ranked by how many words match. Excludes `excludeId` and its subtasks.
+   */
+  searchByKeywords(words: string[], excludeId: number, limit: number): TaskRow[] {
+    if (words.length === 0) return [];
+    const matches = words.map((w) => {
+      const pattern = `%${w}%`; // words come from the service tokenizer: letters and digits only
+      return or(like(tasks.title, pattern), like(tasks.description, pattern))!;
+    });
+    const score = sql<number>`(${sql.join(
+      matches.map((m) => sql`(case when ${m} then 1 else 0 end)`),
+      sql` + `,
+    )})`;
+    return db
+      .select()
+      .from(tasks)
+      .where(
+        and(
+          ne(tasks.id, excludeId),
+          or(isNull(tasks.parentId), ne(tasks.parentId, excludeId)),
+          or(...matches),
+        ),
+      )
+      .orderBy(desc(score), desc(tasks.updatedAt))
+      .limit(limit)
+      .all();
   },
 
   update(id: number, values: Partial<NewTaskRow>): TaskRow | undefined {

@@ -17,7 +17,7 @@ Claude Code hooks (`.claude/settings.json`): after every Edit/Write of a `.ts/.t
 
 Enforced by ESLint (`no-restricted-imports` in `eslint.config.mjs`); fix the import, never disable the rule.
 
-- Feature code lives in `src/features/<feature>/`. Import a feature only via `@/features/<f>` (client-safe) or `@/features/<f>/server` (server-only).
+- Feature code lives in `src/features/<feature>/`. Import a feature only via `@/features/<f>` (client-safe), `@/features/<f>/core` (pure rules, schemas and types — use it from other pure modules) or `@/features/<f>/server` (server-only).
 - Only `features/*/server/repository.ts` imports `@/db`.
 - `components/` and `client/` must never import `server/`.
 - `domain.ts` / `schemas.ts` are pure: no React, Next, DB or `server-only`. `lib/`, `components/ui/` and `components/common/` never import features.

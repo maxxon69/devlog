@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/common/page-header";
-import { TaskBoard, TaskListSkeleton } from "@/features/tasks";
+import { TaskBoardWithAgents } from "@/features/agents";
+import { TaskListSkeleton } from "@/features/tasks";
 
 export default function Home() {
   return (
@@ -10,7 +11,7 @@ export default function Home() {
 
       {/* TaskBoard reads filters from the URL (useSearchParams), so it needs a Suspense boundary. */}
       <Suspense fallback={<TaskListSkeleton />}>
-        <TaskBoard />
+        <TaskBoardWithAgents />
       </Suspense>
     </main>
   );

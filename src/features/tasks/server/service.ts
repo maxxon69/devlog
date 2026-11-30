@@ -1,12 +1,15 @@
 import "server-only";
 
 import {
+  assertCanAddSubtasks,
   assertCanBeParent,
   assertDescriptionAllowed,
   completedAtAfter,
+  keywordsFrom,
   NotFoundError,
 } from "../domain";
 import {
+  createSubtasksSchema,
   createTaskSchema,
   listTasksQuerySchema,
   type Task,
@@ -76,6 +79,36 @@ export const tasksService = {
     });
     if (!row) throw new NotFoundError("Task not found");
     return toTask(row);
+  },
+
+  /**
+   * Creates several subtasks under one parent in a single transaction
+   * (used after the user confirms an agent decomposition).
+   */
+  createSubtasks(rawParentId: unknown, rawInput: unknown): Task[] {
+    const parent = findOrThrow(taskIdSchema.parse(rawParentId));
+    const { subtasks } = createSubtasksSchema.parse(rawInput);
+    const existing = repo.listSubtasks(parent.id).map((s) => s.title);
+    assertCanAddSubtasks(parent, subtasks.map((s) => s.title), existing);
+
+    const now = new Date();
+    const rows = repo.insertMany(
+      subtasks.map((s) => ({
+        ...s,
+        status: "todo" as const,
+        parentId: parent.id,
+        createdAt: now,
+        updatedAt: now,
+        completedAt: null,
+      })),
+    );
+    return rows.map(toTask);
+  },
+
+  /** Other tasks that share keywords with `query` (excludes the task and its subtasks). */
+  findRelated(rawTaskId: unknown, query: string, limit = 5): Task[] {
+    const task = findOrThrow(taskIdSchema.parse(rawTaskId));
+    return repo.searchByKeywords(keywordsFrom(query), task.id, limit).map(toTask);
   },
 
   /** Returns how many subtasks were deleted together with the task. */

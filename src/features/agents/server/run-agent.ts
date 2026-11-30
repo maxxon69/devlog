@@ -1,6 +1,7 @@
 import "server-only";
 
 import {
+  AISDKError,
   APICallError,
   isStepCount,
   type LanguageModel,
@@ -33,8 +34,12 @@ export type Validation<T> = { ok: true; value: T } | { ok: false; issues: string
 export type AgentDefinition<TInput, TOutput> = {
   name: string;
   limits?: Partial<AgentLimits>;
-  /** Builds the tool loop. Pass `model` and `stopWhen` through to `ToolLoopAgent`. */
-  createAgent(settings: { model: LanguageModel; stopWhen: StopCondition<ToolSet> }): LoopAgent;
+  /**
+   * Builds the tool loop for one run. Pass `model` and `stopWhen` through to
+   * `ToolLoopAgent`. Gets the input because the output schema and tool scope
+   * can depend on it (`prepareCall` cannot change `output`).
+   */
+  createAgent(settings: { model: LanguageModel; stopWhen: StopCondition<ToolSet> }, input: TInput): LoopAgent;
   /** The user message and call options (`callOptionsSchema`) for this input. */
   prepare(input: TInput): { prompt: string; options?: unknown } | Promise<{ prompt: string; options?: unknown }>;
   /** Validates the final output (zod + domain). Issues are sent back to the model on repair. */
@@ -95,25 +100,38 @@ export async function runAgent<TInput, TOutput>(
       return { output: checked.value, trace: trace.finish() };
     }
 
-    const agent = def.createAgent({
-      model: overrides.model ?? getModel(config),
-      stopWhen: isStepCount(limits.maxSteps),
-    });
+    const agent = def.createAgent(
+      { model: overrides.model ?? getModel(config), stopWhen: isStepCount(limits.maxSteps) },
+      input,
+    );
     const { prompt, options } = await def.prepare(input);
     // One deadline for the whole run, including the repair attempt.
     const abortSignal = AbortSignal.timeout(limits.timeoutMs);
     const messages: ModelMessage[] = [{ role: "user", content: prompt }];
 
     const attempt = async (history: ModelMessage[]): Promise<Attempt<TOutput>> => {
+      // Messages produced by this attempt's steps, kept for the repair even when generate() throws.
+      const stepMessages: ModelMessage[] = [];
+      const callbacks = trace.callbacks();
       let result;
       try {
-        result = await agent.generate({ messages: history, options, abortSignal, ...trace.callbacks() });
+        result = await agent.generate({
+          messages: history,
+          options,
+          abortSignal,
+          ...callbacks,
+          onStepEnd: (step) => {
+            callbacks.onStepEnd(step);
+            stepMessages.push(...step.response.messages);
+          },
+        });
       } catch (err) {
         if (NoObjectGeneratedError.isInstance(err)) {
           return {
             ok: false,
             issues: [`The final answer is not valid JSON for the required schema: ${causeMessage(err)}`],
-            responseMessages: err.text ? [{ role: "assistant", content: err.text }] : [],
+            responseMessages:
+              stepMessages.length > 0 ? stepMessages : err.text ? [{ role: "assistant", content: err.text }] : [],
           };
         }
         throw toAgentError(err, abortSignal, limits);
@@ -176,6 +194,10 @@ function toAgentError(err: unknown, signal: AbortSignal, limits: AgentLimits): u
   }
   if (APICallError.isInstance(err) || RetryError.isInstance(err)) {
     return new AgentError("provider_error", "The AI provider request failed", { cause: err.message });
+  }
+  // Any other AI SDK failure (e.g. the model ignored a forced tool choice).
+  if (AISDKError.isInstance(err)) {
+    return new AgentError("provider_error", "The model response could not be used", { cause: err.message });
   }
   return err;
 }

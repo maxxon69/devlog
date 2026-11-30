@@ -37,7 +37,7 @@ import { useCreateTask, useDeleteTask, useTask, useUpdateTask } from "../client/
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { DiscardChangesDialog } from "./discard-changes-dialog";
 import { StatusSelect } from "./status-select";
-import { SubtaskSection } from "./subtask-section";
+import { SubtaskSection, type SubtaskToolsSlot } from "./subtask-section";
 import { PRIORITY_LABEL } from "./task-meta";
 
 export type SheetTarget = { type: "create" } | { type: "task"; id: number };
@@ -45,10 +45,11 @@ export type SheetTarget = { type: "create" } | { type: "task"; id: number };
 type Props = {
   target: SheetTarget | null;
   onTargetChange: (target: SheetTarget | null) => void;
+  subtaskTools?: SubtaskToolsSlot;
 };
 
 /** Create / details Sheet. Navigation away from a dirty form asks for confirmation. */
-export function TaskSheet({ target, onTargetChange }: Props) {
+export function TaskSheet({ target, onTargetChange, subtaskTools }: Props) {
   const dirtyRef = useRef(false);
   const [pendingNav, setPendingNav] = useState<{ next: SheetTarget | null } | null>(null);
 
@@ -81,6 +82,7 @@ export function TaskSheet({ target, onTargetChange }: Props) {
               onDirtyChange={onDirtyChange}
               onNavigate={navigate}
               onDeleted={forceNavigate}
+              subtaskTools={subtaskTools}
             />
           )}
         </SheetContent>
@@ -134,11 +136,13 @@ function TaskDetailsPanel({
   onDirtyChange,
   onNavigate,
   onDeleted,
+  subtaskTools,
 }: {
   id: number;
   onDirtyChange: (dirty: boolean) => void;
   onNavigate: (target: SheetTarget | null) => void;
   onDeleted: (target: SheetTarget | null) => void;
+  subtaskTools?: SubtaskToolsSlot;
 }) {
   const { data: task, isPending, error } = useTask(id);
   const { data: parent } = useTask(task?.parentId ?? null);
@@ -207,6 +211,7 @@ function TaskDetailsPanel({
               parentId={task.id}
               subtasks={task.subtasks}
               onOpenSubtask={(subId) => onNavigate({ type: "task", id: subId })}
+              tools={subtaskTools?.(task)}
             />
           )
         }

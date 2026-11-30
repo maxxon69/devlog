@@ -9,7 +9,13 @@ import {
 import { toast } from "sonner";
 
 import type { TaskStatus } from "../domain";
-import type { CreateTaskInput, ListTasksQuery, TaskListItem, UpdateTask } from "../schemas";
+import type {
+  CreateSubtasksInput,
+  CreateTaskInput,
+  ListTasksQuery,
+  TaskListItem,
+  UpdateTask,
+} from "../schemas";
 import { tasksApi } from "./api-client";
 import { taskKeys } from "./query-keys";
 
@@ -39,6 +45,16 @@ export function useCreateTask() {
   const invalidate = useInvalidateTasks();
   return useMutation({
     mutationFn: (input: CreateTaskInput) => tasksApi.create(input),
+    onSuccess: invalidate,
+  });
+}
+
+/** Creates several subtasks at once (confirmed agent decomposition). */
+export function useCreateSubtasks() {
+  const invalidate = useInvalidateTasks();
+  return useMutation({
+    mutationFn: ({ parentId, input }: { parentId: number; input: CreateSubtasksInput }) =>
+      tasksApi.createSubtasks(parentId, input),
     onSuccess: invalidate,
   });
 }

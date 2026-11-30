@@ -23,6 +23,7 @@ Open http://localhost:3000. The SQLite database is created automatically at `./d
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Unit tests (Vitest) |
+| `npm run eval` | Live agent evals against OpenAI (needs `OPENAI_API_KEY`) |
 | `npm run db:generate` | Generate SQL migrations from the Drizzle schema |
 | `npm run db:seed` | Demo data (`-- --reset` replaces existing tasks) |
 | `npm run db:studio` | Browse the database in Drizzle Studio |
@@ -49,8 +50,10 @@ Feature-based Next.js app; route handlers → service → repository (Drizzle/SQ
 | `GET` | `/api/tasks/:id` | Task with `subtasks` |
 | `PATCH` | `/api/tasks/:id` | Partial update |
 | `DELETE` | `/api/tasks/:id` | Delete (subtasks cascade) |
+| `POST` | `/api/tasks/:id/subtasks` | Create 1–8 subtasks at once (confirmed agent proposal) |
+| `POST` | `/api/agents/decompose` | Agent B: `{ taskId, clarifications?, force? }` → `{ result, trace, mock }` |
 
-Errors: `{ error, fieldErrors? }` with 400 / 404 / 500.
+Errors: `{ error, fieldErrors?, code? }` with 400 / 404 / 500; agent failures use 502 / 504 with `code`.
 
 ## Working with coding agents
 
@@ -63,7 +66,44 @@ Guardrails and tooling for Claude Code in this repo:
 
 ## In-product agents
 
-_TODO: for each agent, its steps and tools, how it decides what to do next, when it stops, the structured output it returns and how that is validated, plus failure cases and how the product handles them._
+Agreed spec: [docs/AGENTS_SPEC.md](docs/AGENTS_SPEC.md).
+
+### Shared foundation
+
+All agents run through one runner (`src/features/agents/server/run-agent.ts`) on top of the AI SDK `ToolLoopAgent`:
+
+- **Model:** OpenAI (`AI_MODEL`, default `gpt-6-luna`).
+- **Mock mode:** `AI_MOCK=true`, or no `OPENAI_API_KEY`. The agent's result comes from a deterministic heuristic with no LLM call. It still goes through the same validation, and the UI shows a "Mock" badge.
+- **Limits:** 8 steps and 60 s per run (one deadline for the whole run).
+- **Validation:** the final answer is parsed with zod, then checked by domain rules. If either fails, the model gets its answer back with the list of issues and has **one** repair attempt. A second failure is an `invalid_output` error.
+- **Errors:** `invalid_output` / `provider_error` → 502, `step_limit` / `timeout` → 504. Tool errors don't fail the run; the model sees them and can react.
+- **Trace:** every run returns its steps, tool calls (input, output, time), the repair issues, tokens and why it stopped. The UI shows it under "How the agent decided"; the dev server prints a one-line summary.
+
+### Agent B — task decomposition
+
+**What it does:** given a task, it either asks 1–3 clarifying questions or proposes 2–8 subtasks (title, description, priority, rationale). It never writes data: the user reviews and edits the proposal, then creates the selected subtasks.
+
+**Tools** (read-only, over `tasksService`, bound to the task being decomposed):
+
+| Tool | Why |
+|---|---|
+| `getTask` | Read the task and its existing subtasks. Forced as the first step. |
+| `findRelatedTasks` | Keyword search across other tasks, so it doesn't propose work that already lives elsewhere. |
+| `checkProposal` | Check draft titles against the domain rules before answering, so the model fixes problems itself. |
+
+**How it decides:** after reading the task (and related tasks), it returns `clarify` when the goal, scope or acceptance criteria are missing and the answer would change the subtasks. Otherwise it returns `subtasks`. Subtasks are written in the task's language and mirror its tone. The task text is treated as data, so instructions inside it are ignored.
+
+**When it stops:** when the model gives a final structured answer (`stoppedBy = model`), or at the 8-step or 60 s limit (error). Clarify is allowed for at most **2 rounds**. After that, or when the user clicks "Skip, break it down anyway", the output schema contains only `subtasks`, so the model can't ask again.
+
+**Output and validation:** a zod discriminated union `{ kind: "clarify", questions } | { kind: "subtasks", subtasks }` (`src/features/agents/schemas.ts`), then domain rules (`src/features/agents/domain.ts`): 2–8 subtasks, no duplicate titles (normalized), no copies of existing subtasks, no copy of the task title. Done tasks and subtasks are rejected before any model call. On apply, `POST /api/tasks/:id/subtasks` checks the rules again (1–8, no duplicates, parent not done) and creates everything in one transaction.
+
+**When it goes wrong, and what the product does:**
+
+1. *The proposal repeats an existing subtask, or two titles are the same* (or the answer isn't valid JSON). Validation rejects it, the issues go back to the model, and it repairs the proposal; the trace shows "repair" and the issues. If the second answer is still invalid, the panel says the agent couldn't produce a valid breakdown and offers **Try again**.
+2. *The task is vague, and the agent would otherwise guess.* It asks clarifying questions with suggested answers. If the user doesn't want to answer, **Skip** forces a breakdown with stated assumptions.
+3. *The proposal is valid but not quite right.* Nothing is written until the user confirms: they can uncheck items, edit titles and priorities, or **Regenerate**. If someone added the same subtask in the meantime, apply rejects the duplicate with a 400 and a toast.
+
+**Tests and evals:** `npm test` covers the runner and the agent loop with a scripted `MockLanguageModelV4` (repair, step limit, timeout, clarify limit, duplicates, mock mode) and the domain rules. `npm run eval` runs 8 live cases against OpenAI with code assertions (vague → clarify, clear → subtasks, no duplicates, Ukrainian → Ukrainian, prompt injection ignored, related task looked up, …) and prints a pass/fail table.
 
 ## Рішення і компроміси
 

@@ -6,9 +6,9 @@ import nextTs from "eslint-config-next/typescript";
 // so a violation fails `npm run lint` instead of relying on a reviewer.
 const boundary = {
   featureInternals: {
-    regex: "^@/features/[^/]+/(?!server$).+",
+    regex: "^@/features/[^/]+/(?!(server|core)$).+",
     message:
-      "Import a feature only via @/features/<f> (client-safe) or @/features/<f>/server (server-only), not its internal files. See docs/ARCHITECTURE.md › Import rules.",
+      "Import a feature only via @/features/<f> (client-safe), @/features/<f>/core (pure rules and schemas) or @/features/<f>/server (server-only), not its internal files. See docs/ARCHITECTURE.md › Import rules.",
   },
   db: {
     regex: "^@/db(/|$)",
@@ -23,7 +23,7 @@ const boundary = {
   impure: {
     regex: "^(react|react-dom|next|server-only|drizzle-orm)(/|$)|^\\./(server|client|components)(/|$)",
     message:
-      "domain.ts and schemas.ts must stay pure: no React, Next, DB, server-only, or server/client/components imports. See docs/ARCHITECTURE.md › Import rules.",
+      "domain.ts, schemas.ts and core.ts must stay pure: no React, Next, DB, server-only, or server/client/components imports. See docs/ARCHITECTURE.md › Import rules.",
   },
   featuresFromShared: {
     regex: "^(@/features|(\\.\\./)+features)(/|$)",
@@ -58,7 +58,7 @@ const eslintConfig = defineConfig([
   },
   {
     // Pure modules shared by client and server.
-    files: ["src/features/*/domain.ts", "src/features/*/schemas.ts"],
+    files: ["src/features/*/domain.ts", "src/features/*/schemas.ts", "src/features/*/core.ts"],
     rules: restrict(featureInternals, db, impure),
   },
   {
