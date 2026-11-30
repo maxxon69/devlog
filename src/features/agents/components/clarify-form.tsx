@@ -21,13 +21,15 @@ type Props = {
 /** The agent's clarifying questions: suggested answers as chips, plus free text. */
 export function ClarifyForm({ questions, round, maxRounds, pending, onSubmit, onSkip }: Props) {
   const [answers, setAnswers] = useState<string[]>(() => questions.map(() => ""));
-  const complete = answers.every((a) => a.trim().length > 0);
+  // Checked per question shown, so a stale or extra entry can never block Continue.
+  const complete = questions.every((_, i) => (answers[i] ?? "").trim().length > 0);
 
-  const setAnswer = (i: number, value: string) => setAnswers((prev) => prev.map((a, j) => (j === i ? value : a)));
+  const setAnswer = (i: number, value: string) =>
+    setAnswers((prev) => questions.map((_, j) => (j === i ? value : (prev[j] ?? ""))));
 
   function submit() {
     if (!complete || pending) return;
-    onSubmit(questions.map((q, i) => ({ question: q.question, answer: answers[i].trim() })));
+    onSubmit(questions.map((q, i) => ({ question: q.question, answer: (answers[i] ?? "").trim() })));
   }
 
   return (
@@ -60,7 +62,7 @@ export function ClarifyForm({ questions, round, maxRounds, pending, onSubmit, on
             </div>
           )}
           <Input
-            value={answers[i]}
+            value={answers[i] ?? ""}
             onChange={(e) => setAnswer(i, e.target.value)}
             onKeyDown={(e) => {
               // The panel lives inside the task form: Enter must not submit it.

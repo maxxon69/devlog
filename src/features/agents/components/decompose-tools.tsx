@@ -23,7 +23,7 @@ import { ProposalPreview } from "./proposal-preview";
 
 type View =
   | { type: "idle" }
-  | { type: "clarify"; questions: ClarifyQuestion[]; trace: AgentTrace }
+  | { type: "clarify"; questions: ClarifyQuestion[]; trace: AgentTrace; run: number }
   | { type: "proposal"; subtasks: ProposedSubtask[]; trace: AgentTrace; run: number }
   | { type: "error"; message: string };
 
@@ -48,7 +48,7 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
         onSuccess: ({ result, trace }) =>
           setView(
             result.kind === "clarify"
-              ? { type: "clarify", questions: result.questions, trace }
+              ? { type: "clarify", questions: result.questions, trace, run: Date.now() }
               : { type: "proposal", subtasks: result.subtasks, trace, run: Date.now() },
           ),
         onError: (error) => setView({ type: "error", message: errorMessage(error) }),
@@ -94,6 +94,8 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
   }
 
   const trace = view.type === "clarify" || view.type === "proposal" ? view.trace : null;
+  // While answers are being sent (or a retry runs) the old questions/error are stale: show progress instead.
+  const thinking = decompose.isPending && view.type !== "proposal";
 
   return (
     <div className="flex flex-col gap-3 rounded-lg border bg-background/40 p-3">
@@ -105,12 +107,17 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
             Mock
           </Badge>
         )}
-        {decompose.isPending && <Loader2Icon className="ml-auto size-3.5 animate-spin text-muted-foreground" />}
+        {decompose.isPending && !thinking && (
+          <Loader2Icon className="ml-auto size-3.5 animate-spin text-muted-foreground" />
+        )}
       </div>
 
-      {view.type === "clarify" && (
+      {thinking && <ThinkingState answered={params.rounds.length > 0} forced={params.force} />}
+
+      {!thinking && view.type === "clarify" && (
         <ClarifyForm
-          key={params.rounds.length}
+          // A new form per agent response, so answers always match the questions shown.
+          key={view.run}
           questions={view.questions}
           round={params.rounds.length + 1}
           maxRounds={CLARIFY_MAX_ROUNDS}
@@ -132,7 +139,7 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
         />
       )}
 
-      {view.type === "error" && (
+      {!thinking && view.type === "error" && (
         <div className="flex flex-col gap-2">
           <p className="flex items-start gap-2 text-[13px] text-destructive">
             <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
@@ -149,7 +156,24 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
         </div>
       )}
 
-      {trace && <AgentTraceView trace={trace} />}
+      {trace && !thinking && <AgentTraceView trace={trace} />}
+    </div>
+  );
+}
+
+/** Shown while the agent runs again after answers, Skip or Try again (it can take 10–20 s). */
+function ThinkingState({ answered, forced }: { answered: boolean; forced: boolean }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-md border border-dashed px-3 py-4 text-[13px] text-muted-foreground">
+      <Loader2Icon className="size-4 shrink-0 animate-spin text-primary" />
+      <div className="flex flex-col">
+        <span className="text-foreground">
+          {forced ? "Breaking the task down…" : answered ? "Reading your answers…" : "Thinking…"}
+        </span>
+        <span className="text-xs text-subtle-foreground">
+          The agent re-reads the task, checks related tasks and validates its proposal. This can take 10–20 seconds.
+        </span>
+      </div>
     </div>
   );
 }
