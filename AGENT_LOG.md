@@ -2,7 +2,15 @@
 
 ## Coding agents used
 
-- **Claude Code** (Claude Opus 5.5): planning, project setup, UI scaffolding
+- **Claude Code** (Claude Opus 5.5) was the only coding agent. It did all of the code, the UI and most of the docs; I made the product and architecture decisions and tested by hand.
+- **How I worked with it:**
+  - **Spec first, every step.** Before any code the agent interviewed me until there was a written spec (`docs/CRUD_SPEC.md`, `docs/AGENTS_SPEC.md`, `docs/CODE_SCOUT_SPEC.md`). New decisions mid-work went back to me as questions. `CLAUDE.md` says: "Do not make product decisions that are not in these docs; ask instead."
+  - **One commit per step**, so every change can be reviewed and reverted on its own.
+  - **Guardrails instead of trust:** ESLint import boundaries, hooks that lint every edited file and block the agent from stopping while typecheck or tests fail (Stage 3).
+  - **Agents checking agents:** a custom read-only `spec-checker` subagent audits code against a spec (Stage 3); a general-purpose subagent did a full pre-submission review (Stage 6).
+  - **Parallel sessions:** Agent A was built by one Claude Code session on `main` while another built Agent D in a separate git worktree with its own database and dev server (Stage 5).
+  - **A `log-step` skill** drafts entries for this log from commits; the "what I changed and why" parts are mine.
+- The in-product agents themselves run on **OpenAI** (`gpt-6-luna`) through the Vercel AI SDK; that is a product choice, not a coding agent.
 
 ## Log
 
@@ -10,7 +18,7 @@
 
 - Converted the PDF task into `docs/SPEC.md`, keeping the text as close to the original as possible.
 - Scaffolded the app with `create-next-app` (Next 16, TS, Tailwind v4, App Router, `src/`), then `shadcn init` (Radix base) and the base components.
-- Installed: drizzle-orm + better-sqlite3, zod, ai + @ai-sdk/anthropic, @tanstack/react-query, react-hook-form, date-fns, vitest.
+- Installed: drizzle-orm + better-sqlite3, zod, ai + @ai-sdk/anthropic (replaced by `@ai-sdk/openai` in Stage 4), @tanstack/react-query, react-hook-form, date-fns, vitest.
 - Problems hit during setup:
   - `vitest` would not install because of a peer conflict with the scaffolded `@types/node@^20`. Fixed by moving to `@types/node@^24`.
   - The scaffolded `.gitignore` uses `.env*`, which would also ignore `.env.example`. Added `!.env.example`.
@@ -78,6 +86,14 @@ Small decisions the agent made without asking (review these):
   - Next refused a second dev server in the same folder, so the routes were checked through vitest route tests instead of curl.
 - **What I changed and why:** no manual code edits. I made the decisions above, ran the live evals and tested the UI by hand, which found the bugs listed under "Where the agent was wrong" (4–6).
 
+### Stage 4b: Agent A (prioritization)
+
+- **Process:** same as Agent B: first a spec through Q&A (commit `067fdc7`, section "Agent A" in `docs/AGENTS_SPEC.md`), then the implementation in one commit (`da1bd92`), in a separate Claude Code session that ran in parallel with Stage 5.
+- **Key decisions in the spec:** the code computes the signals (age, idle days, stale = in progress and idle for 3+ days, subtask progress, a heuristic `baseScore`) and the model only weighs them; it may disagree with `baseScore` but must say why. Output `plan { summary, focus[1–3], later[] } | empty`; with no open tasks the answer is `empty` in code, without a model call. Domain rule **coverage**: every high-priority and every stale task must appear in `focus` or `later`, which is how the code checks that the agent weighed priority, age and status. The note ("I have 2 hours") and task text are data, not instructions. The plan stays on the client; the agent has no write actions.
+- **What the agent generated:** signals and plan rules in `agents/domain.ts` with tests; tools `listOpenTasks` (forced first, max 50 tasks), `getTask`, `checkPlan`; prompt and mock heuristic in `server/prioritize/`; `POST /api/agents/prioritize`; the Today panel through a new board-level `topPanel` slot on `TaskBoard` (the dependency stays agents → tasks); a shared `agentErrorMessage` for A and B.
+- **Known gaps (found in the Stage 6 review, not fixed):** with more than 23 high-priority or stale tasks no plan can satisfy coverage (`focus` 3 + `later` 20), and the model sees only the first 50 tasks while validation checks all of them. Both end in an `invalid_output` error; acceptable for a demo-sized board.
+- **What I changed and why:** no manual code edits; my input was the decisions in the spec.
+
 ### Stage 5: Agent D (Code Scout), built in parallel with Agent A
 
 - **Prompt (close to the original):** "For my own idea I want GitHub context: connect a public repo, and the agent can read the tree or specific files. Work out the concrete UX, what the feature is called, the implementation logic, a task list, the repo itself and a seed set with prepared cases. I think the demo repo should be a simple video generation app, since that is what Holywater does. Think it through and ask me." Later: "implement it in the worktree, change shared files as little as possible, watch what the other agent is doing (it is building Agent A), run the app separately", then "merge it with the current code, add the brief to decomposition (Agent B), fix conflicts".
@@ -95,11 +111,24 @@ Small decisions the agent made without asking (review these):
   - Path suggestions did not catch typos (`ffmpg.ts`); a unit test failed, and suggestions now include files in the same folder.
   - The theme has no warning color token; used the existing `priority-medium` instead of adding a raw color.
   - A fresh worktree has no Next-generated route types, so typecheck failed until `next typegen` was run.
-- **What I changed and why:** _TODO (author)_
+- **What I changed and why:** no manual code edits. My input was the decisions above, the parallel setup (worktree, minimal shared files) and manual UI testing, which found mistake 7 below.
+
+### Stage 6: pre-submission pass
+
+- **Prompts:** "go through the whole code with a subagent, suggest what else to write in Decisions and trade-offs, and say whether it can be submitted"; then "add a seed button and an example GitHub repo in the UI", "fix your part and commit".
+- **Review subagent** (read-only, general-purpose) checked every requirement in `docs/SPEC.md`, looked for bugs and listed decision topics for the human-only README section (topics only, no text). In parallel the main agent cloned the repo fresh and ran `npm install && npm run dev` **without** `.env`: everything worked in mock mode, but the board was empty until `db:seed`.
+- **Fixed after the review:** Node 22+ documented (`engines`, README); README claimed "no agent writes data" although Code Scout saves its brief; a **Load demo data** button (same data as `db:seed`, asks before replacing tasks) and a one-click demo repo in the Connect dialog; Code Scout hardening (see mistake 9).
+- **Docs sync:** README rewritten for fast reading (agents table, 2-minute tour, config table, collapsed API); specs, architecture and design doc updated to match the merged code, with agent-made decisions marked ⚠ in `docs/CODE_SCOUT_SPEC.md`.
 
 ## Key prompts
 
-_TODO (3–5)_
+Originals were in Ukrainian; these are close translations.
+
+1. **Process rule (Stage 3, reused for every later stage):** "Don't rewrite the CRUD. Plan every step first: ask me questions until there is a full spec; ask about any new decision instead of making it; one commit per step." This turned the agent from a code generator into an interviewer, and most of the decisions in this log come from those Q&A rounds.
+2. **First in-product agent (Stage 4):** "Next is Agent B. First read `node_modules/ai/docs/03-agents`, the current code and its docs. Keep asking until there is a full spec. Steps: a base in `features/agents/` (model, mock mode, loop helpers, errors), then Agent B with tools over `tasksService`, zod-validated output, domain checks, and subtasks created only after confirmation in the UI. Agree on tests and evals." Pointing the agent at the bundled SDK docs avoided outdated API guesses.
+3. **Own idea (Stage 5):** "I want GitHub context: connect a public repo, and the agent can read the tree or specific files. Work out the UX, the name, the logic, a task list, the repo itself and a seed set with prepared cases. The demo repo should be a simple video generation app. Think it through and ask me."
+4. **Parallel work (Stage 5):** "Implement it in a worktree, change shared files as little as possible, watch what the other agent is doing (it is building Agent A), run the app separately with a copy of the env." This kept two agent sessions from stepping on each other.
+5. **Review (Stage 6):** "Go through the whole code with a subagent, suggest what else to write in Decisions and trade-offs, and tell me whether it can be submitted." 
 
 ## Where the agent was wrong
 
@@ -111,7 +140,12 @@ _TODO (3–5)_
 6. **Select opened at the top-left.** I noticed the priority select in the preview opened in the corner of the screen. The agent had put a custom span in `SelectTrigger` instead of `SelectValue`, which Radix item-aligned positioning uses as its anchor.
 7. **Scout button submitted the task form.** I clicked Scout and got "Nothing to update". The Code context panel sits inside the task edit form, and its button had no `type="button"`, so the click sent an empty PATCH. The agent had verified the feature only through `curl` and never clicked the button. Lesson: check a UI feature by using the UI.
 8. **Blaming the model for a stale server.** After the rebase, decomposition twice ignored the code brief, and the agent was close to concluding that the model ignores context. It printed the actual prompt with a script, saw the brief was there, restarted the dev server, and the next run used the files from the brief. Lesson: make sure the running code is the code you are looking at before debugging the model.
+9. **Weak spots in the agent's own Code Scout code**, found by the review subagent, not by the agent that wrote it: a model-written regex ran unbounded on the server (a catastrophic pattern could block the event loop), the GitHub download had no timeout, repo names `.`/`..` passed validation, task text was not marked as data in the Scout prompt, the `partial` flag could survive a successful repair, a failed re-scout hid the previous brief, and Disconnect used `window.confirm`. All fixed with tests. Lesson: a second agent with a review-only brief finds things the author agent doesn't.
 
 ## What I deliberately did not delegate
 
-_TODO_
+- **Product and architecture decisions.** Every choice in the specs (what the agents may do, limits, what to cut, the Code Scout design) was mine; the agent asked and wrote the answers down. An agent fills gaps with plausible defaults, and those defaults are exactly what reviewers ask about.
+- **What to drop.** Which agent to leave out (C) was my call; the reasoning is in «Рішення і компроміси».
+- **The README section «Рішення і компроміси».** Written by hand, as the spec requires; the agent only suggested topics, never text.
+- **Testing the UI by hand.** The agents verified features through tests and `curl`; three of the bugs in this log (5, 6, 7) were found only by clicking through the app.
+- **Anything outward-facing.** Which GitHub account publishes the demo repo and under what identity, and when to submit.
