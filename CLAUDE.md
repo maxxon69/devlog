@@ -13,9 +13,12 @@ Read before changing a feature: `docs/SPEC.md` (task), `docs/CRUD_SPEC.md` (agre
 
 ## Boundaries
 
+Enforced by ESLint (`no-restricted-imports` in `eslint.config.mjs`); fix the import, never disable the rule.
+
 - Feature code lives in `src/features/<feature>/`. Import a feature only via `@/features/<f>` (client-safe) or `@/features/<f>/server` (server-only).
 - Only `features/*/server/repository.ts` imports `@/db`.
 - `components/` and `client/` must never import `server/`.
+- `domain.ts` / `schemas.ts` are pure: no React, Next, DB or `server-only`. `lib/` and `components/ui/` never import features.
 - Server modules start with `import "server-only"`.
 - Business rules go in `domain.ts` (pure functions), not in routes or components.
 - Route handlers only parse input, call the service, and map errors via `@/lib/http`.

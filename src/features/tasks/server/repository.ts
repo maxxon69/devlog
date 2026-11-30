@@ -9,6 +9,8 @@ import { type NewTaskRow, type TaskRow, tasks } from "@/db/schema";
 import { PRIORITY_WEIGHT, type TaskStatus } from "../domain";
 import type { SortOrder, TaskSort } from "../schemas";
 
+export type { TaskRow };
+
 export type TaskListRow = TaskRow & { subtaskCount: number; subtaskDoneCount: number };
 
 const subtasks = alias(tasks, "subtasks");

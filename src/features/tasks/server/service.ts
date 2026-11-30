@@ -1,7 +1,5 @@
 import "server-only";
 
-import type { TaskRow } from "@/db/schema";
-
 import {
   assertCanBeParent,
   assertDescriptionAllowed,
@@ -18,7 +16,7 @@ import {
   taskIdSchema,
   updateTaskSchema,
 } from "../schemas";
-import { tasksRepository as repo } from "./repository";
+import { type TaskRow, tasksRepository as repo } from "./repository";
 
 /**
  * Task use cases for route handlers and agent tools. Every method validates
