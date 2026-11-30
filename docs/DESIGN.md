@@ -113,7 +113,7 @@ Two levels, following the import rules in `docs/ARCHITECTURE.md` (enforced by ES
 | `PageHeader` | `src/components/common/page-header.tsx` | Page title + description + actions slot |
 | `RelativeTime` | `src/components/common/relative-time.tsx` | "3 days ago" + exact date tooltip |
 | `StatusIcon`, `StatusSelect` | `src/features/tasks/components/` | Status glyph and inline select |
-| `PriorityIcon`, `PriorityLabel` | `src/features/tasks/components/priority-icon.tsx` | Bars glyph, glyph + label |
+| `PriorityIcon`, `PriorityBadge` | `src/features/tasks/components/priority-icon.tsx` | Bars glyph; outline pill with glyph + label (cards) |
 | `SubtaskProgress` | `src/features/tasks/components/subtask-progress.tsx` | "2/5 done" + `ProgressBar` |
 | `TaskCard`, `TaskSheet`, … | `src/features/tasks/components/` | Feature screens |
 

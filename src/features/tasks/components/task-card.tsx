@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 import type { TaskStatus } from "../domain";
 import type { TaskListItem } from "../schemas";
-import { PriorityLabel } from "./priority-icon";
+import { PriorityBadge } from "./priority-icon";
 import { StatusSelect } from "./status-select";
 import { SubtaskProgress } from "./subtask-progress";
 
@@ -50,7 +50,7 @@ export function TaskCard({ task, onOpen, onStatusChange }: Props) {
             onChange={(status) => onStatusChange(task.id, status)}
           />
         </div>
-        <PriorityLabel priority={task.priority} />
+        <PriorityBadge priority={task.priority} />
         <RelativeTime date={task.createdAt} className="text-xs text-subtle-foreground" />
 
         {task.subtaskCount > 0 && (

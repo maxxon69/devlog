@@ -9,7 +9,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import { TASK_STATUSES, type TaskStatus } from "../domain";
 import type { ListTasksQuery, TaskSort } from "../schemas";
-import { STATUS_LABEL } from "./task-meta";
 
 const ALL = "all";
 
@@ -36,7 +35,7 @@ export function TaskToolbar({ filters, onChange, onCreate }: Props) {
           <TabsTrigger value={ALL}>All</TabsTrigger>
           {TASK_STATUSES.map((status) => (
             <TabsTrigger key={status} value={status}>
-              {STATUS_LABEL[status]}
+              {status}
             </TabsTrigger>
           ))}
         </TabsList>

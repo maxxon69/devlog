@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 import type { TaskPriority } from "../domain";
@@ -31,12 +32,12 @@ export function PriorityIcon({ priority, className }: { priority: TaskPriority; 
   );
 }
 
-/** Icon + text label, used in cards and subtask rows. */
-export function PriorityLabel({ priority, className }: { priority: TaskPriority; className?: string }) {
+/** Pill with the bars glyph and the label (task cards). */
+export function PriorityBadge({ priority, className }: { priority: TaskPriority; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+    <Badge variant="outline" className={cn("gap-1.5 text-muted-foreground", className)}>
       <PriorityIcon priority={priority} />
       {PRIORITY_LABEL[priority]}
-    </span>
+    </Badge>
   );
 }

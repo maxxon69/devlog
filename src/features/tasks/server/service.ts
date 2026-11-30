@@ -4,7 +4,6 @@ import {
   assertCanBeParent,
   assertDescriptionAllowed,
   completedAtAfter,
-  DomainError,
   NotFoundError,
 } from "../domain";
 import {
@@ -44,7 +43,7 @@ export const tasksService = {
 
     if (parentId !== null) {
       const parent = repo.findById(parentId);
-      if (!parent) throw new DomainError("Parent task not found", "parentId");
+      if (!parent) throw new NotFoundError("Parent task not found");
       assertCanBeParent(parent);
     }
 

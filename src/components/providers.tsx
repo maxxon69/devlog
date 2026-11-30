@@ -11,7 +11,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 30_000, refetchOnWindowFocus: false },
+          // Teammates edit the same board: refresh when the user comes back to the tab or
+          // the network returns. staleTime avoids refetching on every quick tab switch.
+          queries: { staleTime: 30_000, refetchOnWindowFocus: true, refetchOnReconnect: true },
         },
       }),
   );

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
+import { TITLE_MAX } from "../domain";
 import type { Task } from "../schemas";
 import { useCreateTask } from "../client/hooks";
 import { PriorityIcon } from "./priority-icon";
@@ -86,8 +87,8 @@ export function SubtaskSection({ parentId, subtasks, onOpenSubtask }: Props) {
               addSubtask();
             }
           }}
-          maxLength={200}
-          placeholder="Add subtask and press Enter"
+          maxLength={TITLE_MAX}
+          placeholder="Add subtask"
           aria-label="New subtask title"
           className="pl-8"
           disabled={createTask.isPending}
