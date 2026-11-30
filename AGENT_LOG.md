@@ -46,13 +46,31 @@ Small decisions the agent made without asking (review these):
 - `npm run db:seed` refuses to touch a non-empty DB; `-- --reset` replaces all tasks.
 - Moving a subtask to another parent via PATCH is not supported.
 
+### Stage 3: guardrails, agent tooling, dark UI
+
+- **Prompt (close to the original):** don't rewrite the CRUD; plan every step with Q&A until there is a full spec, ask about any new decision, one commit per step. Tasks: (1) ESLint `no-restricted-imports` for the module boundaries in ARCHITECTURE.md; (2) Claude Code hooks: ESLint after Edit/Write on .ts/.tsx, typecheck + tests on Stop; (3) a `log-step` skill for AGENT_LOG entries (prompt / what the agent did / what I changed and why); (4) a read-only `spec-checker` agent that returns PASS/PARTIAL/FAIL with file links and lists decisions in code that are not in the spec; (5) a dark Linear-style UI with a design doc and tokens in `globals.css`, repeated logic extracted into components within the boundaries; then run spec-checker on the CRUD.
+- **Process:** every step went through a round of questions first. My decisions: redo the uncommitted lint changes from scratch; extra rules (shared `lib`/`components/ui` must not import features, `domain.ts`/`schemas.ts` stay pure); both hooks are blocking, and the Stop hook runs only if TS was edited in the session; the human part of a log entry always comes from me; dark only, indigo accent + Inter, tasks stay cards, two component levels (`components/common` and the feature).
+- **What the agent generated:**
+  - `eslint.config.mjs`: per-file-group pattern sets (flat config replaces rule options, so each group lists all of its patterns); fixed the one violation (`service.ts` imported `TaskRow` from `@/db/schema`, now re-exported from the repository).
+  - `.claude/settings.json` + `.claude/hooks/*.mjs`: Node scripts, no `jq`; the lint hook leaves a per-session "dirty" marker so the Stop hook skips Q&A-only turns.
+  - `.claude/skills/log-step/SKILL.md` and `.claude/agents/spec-checker.md`.
+  - UI: dark tokens in `globals.css` (incl. status/priority colors), `docs/DESIGN.md`, `components/common` (ConfirmDialog, EmptyState, ProgressBar, PageHeader, RelativeTime), `StatusIcon` / `PriorityIcon` in the feature.
+- **Spec check and my decisions on it:** restore the priority badge on cards; filter labels, the delete-dialog title and "+ Add subtask" exactly as in the spec; hide subtask progress when there are no subtasks; a missing `parentId` returns 404; `parentId` cannot be changed (this confirms the Stage 2 "decided without asking" item); an empty PATCH is a 400; refetch on window focus and reconnect with a 30 s `staleTime`; spec-checker gets read-only Bash and must not report cosmetic nits. All of these were recorded in `docs/CRUD_SPEC.md`.
+- **Issues the agent hit and fixed itself:**
+  - The running dev server kept serving the old `globals.css`; the agent confirmed the new tokens via `next build` output and restarted the server.
+  - A JSX comment put inside `<html>` attributes; moved above `return`.
+  - A subagent or skill created mid-session is not available until the next session, so the first spec check ran the spec-checker instructions through a general-purpose agent.
+- **What I changed and why:** no manual code edits in this stage. My input was the decisions above; the agent implemented them.
+
 ## Key prompts
 
 _TODO (3–5)_
 
 ## Where the agent was wrong
 
-_TODO (at least 2 cases)_
+1. **Fake lint verification.** To prove the boundary rules work, the agent created violating files and ran `eslint -f unix`. ESLint 9 removed that formatter, so the command failed and every case was reported as "allowed". The agent noticed the suspicious result and reran with the default formatter (14/14 cases correct). Lesson: a check that cannot fail is not a check; look at the actual tool output.
+2. **spec-checker blind spot.** The first spec check ran in an environment without Glob/Grep, so the checker did not see `src/components/ui` and left one requirement (#75) unverified instead of searching another way. I asked why it could not check it; we gave spec-checker read-only Bash (`rg`, `find`, `cat`, `git grep`, … with an explicit deny list).
+3. **Spec drift during the UI redesign.** While restyling, the agent silently changed agreed behaviour and copy: removed the priority badge from cards, renamed the filter tabs, changed the delete-dialog title, showed "0/0" subtask progress and changed the "+ Add subtask" placeholder. Nobody asked for these changes; spec-checker caught them and I decided each one (mostly back to the spec). Lesson: run the spec check after every UI change, not only after logic changes.
 
 ## What I deliberately did not delegate
 

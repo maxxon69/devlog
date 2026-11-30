@@ -52,6 +52,15 @@ Feature-based Next.js app; route handlers → service → repository (Drizzle/SQ
 
 Errors: `{ error, fieldErrors? }` with 400 / 404 / 500.
 
+## Working with coding agents
+
+Guardrails and tooling for Claude Code in this repo:
+
+- **Module boundaries** from `docs/ARCHITECTURE.md` are enforced by ESLint `no-restricted-imports` (`eslint.config.mjs`).
+- **Hooks** (`.claude/settings.json`, `.claude/hooks/`): ESLint runs on every edited `.ts/.tsx` file and errors go back to the agent; before the agent stops, `typecheck` and `test` run (only if TS was edited), and a failure blocks the stop.
+- **`log-step` skill** (`.claude/skills/log-step/`): drafts `AGENT_LOG.md` entries from the step's commits; the "what I changed and why" part always comes from the author.
+- **`spec-checker` agent** (`.claude/agents/spec-checker.md`): read-only audit of the code against a spec. Returns PASS / PARTIAL / FAIL per requirement with `file:line` evidence, plus decisions found in code that the spec does not cover.
+
 ## In-product agents
 
 _TODO: for each agent, its steps and tools, how it decides what to do next, when it stops, the structured output it returns and how that is validated, plus failure cases and how the product handles them._
