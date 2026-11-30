@@ -2,11 +2,20 @@ import "server-only";
 
 import { z } from "zod";
 
-import { DomainError, NotFoundError } from "@/lib/errors";
+import { AgentError, type AgentErrorCode, DomainError, NotFoundError } from "@/lib/errors";
 
 export type ApiErrorBody = {
   error: string;
   fieldErrors?: Record<string, string[]>;
+  /** Set for agent failures so the client can pick the right message. */
+  code?: AgentErrorCode;
+};
+
+const AGENT_ERROR_STATUS: Record<AgentErrorCode, number> = {
+  invalid_output: 502,
+  provider_error: 502,
+  step_limit: 504,
+  timeout: 504,
 };
 
 /** Runs a route handler body and maps known errors to JSON responses. */
@@ -38,6 +47,10 @@ export function errorResponse(err: unknown): Response {
   }
   if (err instanceof NotFoundError) {
     return json<ApiErrorBody>({ error: err.message }, 404);
+  }
+  if (err instanceof AgentError) {
+    console.error(err, err.details);
+    return json<ApiErrorBody>({ error: err.message, code: err.code }, AGENT_ERROR_STATUS[err.code]);
   }
   if (err instanceof SyntaxError) {
     return json<ApiErrorBody>({ error: "Request body must be valid JSON" }, 400);

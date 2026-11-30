@@ -7,7 +7,7 @@ Task spec: [docs/SPEC.md](docs/SPEC.md).
 ## Getting started
 
 ```bash
-cp .env.example .env   # optional: add ANTHROPIC_API_KEY, or set AI_MOCK=true
+cp .env.example .env   # optional: add OPENAI_API_KEY (without it the agents run in mock mode)
 npm install
 npm run dev
 ```
@@ -33,7 +33,7 @@ Open http://localhost:3000. The SQLite database is created automatically at `./d
 - **Tailwind CSS v4** + **shadcn/ui** (Radix)
 - **SQLite** (`better-sqlite3`) + **Drizzle ORM**
 - **zod** for validating API input, forms, and agent output
-- **Vercel AI SDK** (`ai`, `@ai-sdk/anthropic`) for the agent tool loop
+- **Vercel AI SDK** (`ai`, `@ai-sdk/openai`) for the agent tool loop
 - **TanStack Query** for client data, **react-hook-form** for forms
 
 ## Architecture

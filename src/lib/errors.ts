@@ -16,3 +16,20 @@ export class NotFoundError extends Error {
     this.name = "NotFoundError";
   }
 }
+
+export type AgentErrorCode = "invalid_output" | "step_limit" | "timeout" | "provider_error";
+
+/**
+ * An in-product agent run failed (maps to HTTP 502/504). `details` carries
+ * validation issues or the underlying cause for logs and the trace.
+ */
+export class AgentError extends Error {
+  constructor(
+    readonly code: AgentErrorCode,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = "AgentError";
+  }
+}
