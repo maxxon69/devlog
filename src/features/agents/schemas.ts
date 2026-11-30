@@ -97,7 +97,12 @@ export const subtasksResultSchema = z.object({
   subtasks: z.array(proposedSubtaskSchema).min(DECOMPOSE_MIN_SUBTASKS).max(DECOMPOSE_MAX_SUBTASKS),
 });
 
-export const decomposeResultSchema = z.discriminatedUnion("kind", [clarifyResultSchema, subtasksResultSchema]);
+/**
+ * A plain union, not `z.discriminatedUnion`: zod turns the latter into JSON
+ * Schema `oneOf`, which OpenAI strict structured outputs reject (only `anyOf`
+ * is allowed). The `kind` literals still tell the branches apart.
+ */
+export const decomposeResultSchema = z.union([clarifyResultSchema, subtasksResultSchema]);
 
 /**
  * What the model returns. The union is wrapped in an object because
