@@ -25,6 +25,8 @@ src/
     page.tsx                 # renders <TaskBoard/>
     api/tasks/route.ts       # GET list, POST create
     api/tasks/[id]/route.ts  # GET (with subtasks), PATCH, DELETE
+    api/tasks/[id]/subtasks/route.ts  # POST: create confirmed subtasks
+    api/agents/decompose/route.ts     # POST: Agent B
   features/
     tasks/
       index.ts               # PUBLIC, client-safe
@@ -35,7 +37,7 @@ src/
       server/                # repository.ts, service.ts
       client/                # api-client.ts, query-keys.ts, hooks.ts, use-task-filters.ts
       components/            # TaskBoard, TaskCard, TaskSheet, ...
-    agents/                  # next stage
+    agents/                  # in-product agents: runner, Agent B, UI (see docs/AGENTS_SPEC.md)
   components/ui/             # shadcn primitives
   components/common/         # shared feature-agnostic UI (ConfirmDialog, EmptyState, ...)
   db/                        # schema.ts, client.ts (auto-migrate), seed.ts

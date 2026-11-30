@@ -83,7 +83,7 @@ The clarification history lives on the client and is sent with each request; not
 
 ### Output (zod)
 
-A discriminated union:
+A union discriminated by `kind` (built with `z.union`, not `z.discriminatedUnion`: the latter becomes JSON Schema `oneOf`, which OpenAI strict mode rejects):
 
 - `{ kind: "clarify", questions: [{ question, options }] }` — 1–3 questions, each with up to 4 suggested answers. The UI also allows a free-text answer.
 - `{ kind: "subtasks", subtasks: [{ title, description, priority, rationale }] }` — `rationale` is shown in the preview only and is not stored.
@@ -119,7 +119,7 @@ A discriminated union:
 ## Tests and evals
 
 - `npm test` (Vitest, deterministic): domain rules, plus the runner and agent loop with `MockLanguageModelV4`: repair after invalid JSON or a domain issue, `invalid_output` after a failed repair, step limit, timeout, mock mode, clarify limit, duplicates.
-- `npm run eval` (live OpenAI, code assertions, no LLM judge): a dataset of ~8 cases — vague task → clarify; clear task → 2–8 subtasks; existing subtasks → no duplicates; Ukrainian task → Ukrainian subtasks; prompt injection in the description; answered clarifications → subtasks; `force` on a vague task → subtasks; related task → no overlapping work. Prints a pass/fail table with steps and tokens.
+- `npm run eval` (live OpenAI, separate vitest config and SQLite file, code assertions, no LLM judge): a dataset of ~8 cases — vague task → clarify; clear task → 2–8 subtasks; existing subtasks → no duplicates; Ukrainian task → Ukrainian subtasks; prompt injection in the description; answered clarifications → subtasks; `force` on a vague task → subtasks; related task → no overlapping work. Prints a pass/fail table with steps and tokens.
 
 ## Out of scope
 
