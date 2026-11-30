@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PRIORITY_LABEL, PriorityIcon, TASK_PRIORITIES, type TaskPriority, TITLE_MAX } from "@/features/tasks";
 import { cn } from "@/lib/utils";
 
@@ -71,10 +71,8 @@ export function ProposalPreview({ subtasks, creating, regenerating, onCreate, on
                   disabled={busy || !draft.selected}
                 >
                   <SelectTrigger size="sm" aria-label="Priority" className="w-28 shrink-0">
-                    <span className="flex items-center gap-1.5">
-                      <PriorityIcon priority={draft.priority} />
-                      {PRIORITY_LABEL[draft.priority]}
-                    </span>
+                    {/* SelectValue is the anchor for item-aligned positioning; without it the menu opens at the top-left. */}
+                    <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {TASK_PRIORITIES.map((p) => (
