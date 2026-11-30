@@ -105,6 +105,10 @@ All agents run through one runner (`src/features/agents/server/run-agent.ts`) on
 
 **Tests and evals:** `npm test` covers the runner and the agent loop with a scripted `MockLanguageModelV4` (repair, step limit, timeout, clarify limit, duplicates, mock mode) and the domain rules. `npm run eval` runs 8 live cases against OpenAI with code assertions (vague → clarify, clear → subtasks, no duplicates, Ukrainian → Ukrainian, prompt injection ignored, related task looked up, …) and prints a pass/fail table.
 
+### Agent A — prioritization (spec only)
+
+Not implemented yet. The design is agreed in [docs/AGENTS_SPEC.md › Agent A](docs/AGENTS_SPEC.md#agent-a--prioritization): a "Today" panel suggests 1–3 tasks to start the day, plus a "later" list. Signals (age, idle days, stale in-progress, subtask progress, base score) are computed in code, and the model picks and explains. Validation rejects unknown or done ids and an action that does not match the status, and a coverage rule requires every high-priority and every stale task to appear in the plan.
+
 ## Рішення і компроміси
 
 <!-- Written by hand, without AI assistants (see spec). -->
