@@ -1,6 +1,6 @@
 import type { AgentErrorCode } from "@/lib/errors";
 
-import type { DecomposeRequestInput, DecomposeResponse } from "../schemas";
+import type { DecomposeRequestInput, DecomposeResponse, PrioritizeRequestInput, PrioritizeResponse } from "../schemas";
 
 /** Error thrown for non-2xx agent responses; `code` is set for agent failures. */
 export class AgentApiError extends Error {
@@ -28,5 +28,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 export const agentsApi = {
   decompose(input: DecomposeRequestInput) {
     return post<DecomposeResponse>("/api/agents/decompose", input);
+  },
+  prioritize(input: PrioritizeRequestInput) {
+    return post<PrioritizeResponse>("/api/agents/prioritize", input);
   },
 };

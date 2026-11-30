@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type TaskWithSubtasks, useCreateSubtasks } from "@/features/tasks";
 
-import { AgentApiError } from "../client/api-client";
 import { useDecompose } from "../client/hooks";
 import {
   type AgentTrace,
@@ -17,6 +16,7 @@ import {
   type ClarifyQuestion,
   type ProposedSubtask,
 } from "../schemas";
+import { agentErrorMessage } from "./agent-error";
 import { AgentTraceView } from "./agent-trace-view";
 import { ClarifyForm } from "./clarify-form";
 import { ProposalPreview } from "./proposal-preview";
@@ -51,7 +51,7 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
               ? { type: "clarify", questions: result.questions, trace, run: Date.now() }
               : { type: "proposal", subtasks: result.subtasks, trace, run: Date.now() },
           ),
-        onError: (error) => setView({ type: "error", message: errorMessage(error) }),
+        onError: (error) => setView({ type: "error", message: agentErrorMessage(error, "breakdown") }),
       },
     );
   }
@@ -176,20 +176,4 @@ function ThinkingState({ answered, forced }: { answered: boolean; forced: boolea
       </div>
     </div>
   );
-}
-
-function errorMessage(error: Error): string {
-  if (!(error instanceof AgentApiError)) return error.message;
-  switch (error.code) {
-    case "invalid_output":
-      return "The agent couldn't produce a valid breakdown, even after correcting itself. Try again or rephrase the task.";
-    case "step_limit":
-      return "The agent ran out of steps before finishing. Try again.";
-    case "timeout":
-      return "The agent took too long to answer. Try again.";
-    case "provider_error":
-      return "The AI provider request failed. Check OPENAI_API_KEY and try again.";
-    default:
-      return error.message;
-  }
 }

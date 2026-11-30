@@ -105,9 +105,30 @@ All agents run through one runner (`src/features/agents/server/run-agent.ts`) on
 
 **Tests and evals:** `npm test` covers the runner and the agent loop with a scripted `MockLanguageModelV4` (repair, step limit, timeout, clarify limit, duplicates, mock mode) and the domain rules. `npm run eval` runs 8 live cases against OpenAI with code assertions (vague → clarify, clear → subtasks, no duplicates, Ukrainian → Ukrainian, prompt injection ignored, related task looked up, …) and prints a pass/fail table.
 
-### Agent A — prioritization (spec only)
+### Agent A — prioritization
 
-Not implemented yet. The design is agreed in [docs/AGENTS_SPEC.md › Agent A](docs/AGENTS_SPEC.md#agent-a--prioritization): a "Today" panel suggests 1–3 tasks to start the day, plus a "later" list. Signals (age, idle days, stale in-progress, subtask progress, base score) are computed in code, and the model picks and explains. Validation rejects unknown or done ids and an action that does not match the status, and a coverage rule requires every high-priority and every stale task to appear in the plan.
+**What it does:** the **Today** panel above the task list suggests 1–3 tasks to start the day with (each with an action: start / continue / finish / unblock, and a reason), plus "Also considered": tasks it weighed and deliberately left for later. An optional note ("I have 2 hours") steers it. It never writes data; clicking a task opens it.
+
+**Tools** (read-only, over `tasksService`):
+
+| Tool | Why |
+|---|---|
+| `listOpenTasks` | Open top-level tasks with signals computed in code (`agents/domain.ts`): age, idle days, stale (in progress, 3+ days without updates), subtask progress, almost done, and a heuristic `baseScore`. Forced as the first step. |
+| `getTask` | Read a candidate in full (description, subtasks) when it could change the decision. |
+| `checkPlan` | Check the draft plan against the domain rules before answering. |
+
+**How it decides:** the code computes the numbers, the model weighs them: priority, finishing or unblocking in-progress work versus starting new work, stale tasks, age, cheap wins. `baseScore` is only a hint; the model may disagree, but has to say why in the reason.
+
+**When it stops:** a final structured answer (`stoppedBy = model`), or the foundation limits (8 steps, 60 s). With no open tasks it answers `empty` in code, with no model call.
+
+**Output and validation:** `{ kind: "plan", summary, focus[1–3], later[] } | { kind: "empty", reason }` (zod, `src/features/agents/schemas.ts`), then domain rules (`checkPlan`): every id is an open top-level task, no task twice, the action fits the status (`start` only for todo), and **coverage**: every high-priority and every stale task must be in `focus` or `later`. That rule is how the code checks that the agent weighed priority, age and status instead of taking the top task.
+
+**When it goes wrong, and what the product does:**
+
+1. *It returns an id that doesn't exist or is done, or skips a stale high-priority task.* Validation rejects the plan, the issues go back to the model for one repair (visible in the trace). If it still fails, the panel shows an error with **Regenerate**.
+2. *The plan is valid but not what you'd do.* Nothing is written, so the cost is low: add a note to steer it and regenerate, or just open the task you prefer.
+
+**Tests:** `npm test` covers the signals and plan rules, and the agent loop with a scripted `MockLanguageModelV4` (empty list without a model call, hallucinated id + missing high-priority task → repair, invalid repair → `invalid_output`, mock mode passes the same rules). No live evals for A yet.
 
 ## Рішення і компроміси
 

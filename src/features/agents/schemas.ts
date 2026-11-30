@@ -135,3 +135,80 @@ export type DecomposeResult = z.infer<typeof decomposeResultSchema>;
 export type DecomposeRequest = z.output<typeof decomposeRequestSchema>;
 export type DecomposeRequestInput = z.input<typeof decomposeRequestSchema>;
 export type DecomposeResponse = AgentResponse<DecomposeResult>;
+
+// ---------------------------------------------------------------------------
+// Agent A: prioritization ("Plan my day")
+// ---------------------------------------------------------------------------
+
+export const PLAN_FOCUS_MIN = 1;
+export const PLAN_FOCUS_MAX = 3;
+export const PLAN_LATER_MAX = 20;
+export const PLAN_NOTE_MAX = 500;
+/** An in-progress task without updates for this many days is "stale". */
+export const STALE_IDLE_DAYS = 3;
+/** At most this many open tasks are shown to the model. */
+export const OPEN_TASKS_MAX = 50;
+/** Share of done subtasks from which a task counts as almost done. */
+export const ALMOST_DONE_RATIO = 0.75;
+
+export const PLAN_ACTIONS = ["start", "continue", "finish", "unblock"] as const;
+export const planActionSchema = z
+  .enum(PLAN_ACTIONS)
+  .describe("start = todo task to begin; continue / finish / unblock = in-progress task");
+
+const reasonSchema = z.string().trim().min(1).max(300);
+
+export const planFocusItemSchema = z.object({
+  taskId: z.number().int().positive(),
+  action: planActionSchema,
+  reason: reasonSchema.describe("Why this task now, referring to priority, age, status or progress"),
+});
+
+export const planLaterItemSchema = z.object({
+  taskId: z.number().int().positive(),
+  reason: reasonSchema.describe("Why this task is not in focus today"),
+});
+
+export const planResultSchema = z.object({
+  kind: z.literal("plan"),
+  summary: z.string().trim().min(1).max(500).describe("2–3 sentences: the logic of today's plan"),
+  focus: z.array(planFocusItemSchema).min(PLAN_FOCUS_MIN).max(PLAN_FOCUS_MAX),
+  later: z.array(planLaterItemSchema).max(PLAN_LATER_MAX),
+});
+
+export const emptyPlanResultSchema = z.object({
+  kind: z.literal("empty"),
+  reason: z.string(),
+});
+
+/** Plain union (not discriminatedUnion) for the same OpenAI strict-mode reason as Agent B. */
+export const prioritizeResultSchema = z.union([planResultSchema, emptyPlanResultSchema]);
+/** What the model returns: `empty` is decided in code before any model call. */
+export const prioritizeOutputSchema = z.object({ result: planResultSchema });
+
+export const prioritizeRequestSchema = z.object({
+  note: z.string().trim().max(PLAN_NOTE_MAX).optional(),
+});
+
+/** Signals for one open top-level task, computed in code (agents/domain.ts). */
+export type TaskSignals = {
+  id: number;
+  title: string;
+  status: "todo" | "in-progress";
+  priority: "low" | "medium" | "high";
+  ageDays: number;
+  idleDays: number;
+  stale: boolean;
+  subtaskCount: number;
+  subtaskDoneCount: number;
+  almostDone: boolean;
+  baseScore: number;
+};
+
+export type PlanAction = z.infer<typeof planActionSchema>;
+export type PlanResult = z.infer<typeof planResultSchema>;
+export type PrioritizeResult = z.infer<typeof prioritizeResultSchema>;
+export type PrioritizeRequest = z.output<typeof prioritizeRequestSchema>;
+export type PrioritizeRequestInput = z.input<typeof prioritizeRequestSchema>;
+/** The plan plus the signals of the open tasks, so the panel can render titles and badges. */
+export type PrioritizeResponse = AgentResponse<PrioritizeResult> & { tasks: TaskSignals[] };

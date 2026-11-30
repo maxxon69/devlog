@@ -119,7 +119,7 @@ A union discriminated by `kind` (built with `z.union`, not `z.discriminatedUnion
 
 ## Agent A — prioritization
 
-Status: **spec agreed, not implemented yet.**
+Status: **implemented** (live evals not added yet).
 
 ### Flow
 

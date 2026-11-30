@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { DomainError } from "@/features/tasks/core";
+import { DomainError, type TaskListItem } from "@/features/tasks/core";
 
 import {
   assertCanDecompose,
   checkDecomposition,
   checkProposedTitles,
   clarifyAllowed,
+  checkPlan,
   type DecomposeContext,
+  openTaskSignals,
 } from "./domain";
 import type { DecomposeResult, ProposedSubtask } from "./schemas";
 
@@ -92,5 +94,60 @@ describe("checkDecomposition", () => {
   it("checks subtask titles", () => {
     expect(checkDecomposition(subtasks("Add button", "Handle callback"), ctx)).toEqual([]);
     expect(checkDecomposition(subtasks("Add button"), ctx)).toHaveLength(1);
+  });
+});
+
+describe("Agent A: openTaskSignals / checkPlan", () => {
+  const now = new Date("2026-12-01T12:00:00Z");
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  const item = (over: Partial<TaskListItem>): TaskListItem => ({
+    id: 1,
+    title: "T",
+    description: "d",
+    status: "todo",
+    priority: "medium",
+    parentId: null,
+    createdAt: daysAgo(1),
+    updatedAt: daysAgo(1),
+    completedAt: null,
+    subtaskCount: 0,
+    subtaskDoneCount: 0,
+    ...over,
+  });
+
+  it("drops done tasks, flags stale in-progress and orders by score", () => {
+    const signals = openTaskSignals(
+      [
+        item({ id: 1, priority: "low" }),
+        item({ id: 2, status: "done", completedAt: daysAgo(0) }),
+        item({ id: 3, status: "in-progress", priority: "medium", updatedAt: daysAgo(4) }),
+        item({ id: 4, priority: "high", subtaskCount: 4, subtaskDoneCount: 3 }),
+      ],
+      now,
+    );
+    expect(signals.map((s) => s.id)).toEqual([4, 3, 1]);
+    expect(signals.find((s) => s.id === 3)).toMatchObject({ stale: true, idleDays: 4 });
+    expect(signals.find((s) => s.id === 4)?.almostDone).toBe(true);
+  });
+
+  it("reports unknown ids, duplicates, wrong actions and missing high/stale tasks", () => {
+    const open = openTaskSignals(
+      [
+        item({ id: 1, priority: "high" }),
+        item({ id: 2, status: "in-progress", updatedAt: daysAgo(5) }),
+        item({ id: 3, priority: "low" }),
+      ],
+      now,
+    );
+    const issues = checkPlan(
+      { focus: [{ taskId: 3, action: "continue" }, { taskId: 42, action: "start" }], later: [{ taskId: 3 }] },
+      open,
+    );
+    expect(issues.join("\n")).toMatch(/#42 is not an open/);
+    expect(issues.join("\n")).toMatch(/#3 appears more than once/);
+    expect(issues.join("\n")).toMatch(/#3 is todo: action "continue"/);
+    expect(issues.join("\n")).toMatch(/#1 .*high priority/);
+    expect(issues.join("\n")).toMatch(/#2 .*without updates for 5 days/);
+    expect(checkPlan({ focus: [{ taskId: 2, action: "unblock" }], later: [{ taskId: 1 }] }, open)).toEqual([]);
   });
 });

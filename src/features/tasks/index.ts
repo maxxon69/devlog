@@ -2,7 +2,7 @@
 export { useCreateSubtasks } from "./client/hooks";
 export { PriorityIcon } from "./components/priority-icon";
 export type { SubtaskToolsSlot } from "./components/subtask-section";
-export { TaskBoard } from "./components/task-board";
+export { TaskBoard, type TopPanelSlot } from "./components/task-board";
 export { PRIORITY_LABEL } from "./components/task-meta";
 export { TaskListSkeleton } from "./components/task-card-skeleton";
 export * from "./core";

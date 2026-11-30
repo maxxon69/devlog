@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { useTasks, useUpdateTaskStatus } from "../client/hooks";
 import { useTaskFilters } from "../client/use-task-filters";
@@ -9,11 +9,17 @@ import { TaskList } from "./task-list";
 import { type SheetTarget, TaskSheet } from "./task-sheet";
 import { TaskToolbar } from "./task-toolbar";
 
+export type TopPanelSlot = (ctx: { openTask: (id: number) => void }) => ReactNode;
+
 /**
  * Main screen: toolbar + task list + create/details Sheet.
  * `subtaskTools` renders extra tools (e.g. AI decomposition) in a top-level task's Subtasks section.
+ * `topPanel` renders a panel between the toolbar and the list (e.g. the AI day plan); it can open a task.
  */
-export function TaskBoard({ subtaskTools }: { subtaskTools?: SubtaskToolsSlot } = {}) {
+export function TaskBoard({
+  subtaskTools,
+  topPanel,
+}: { subtaskTools?: SubtaskToolsSlot; topPanel?: TopPanelSlot } = {}) {
   const { filters, setFilters } = useTaskFilters();
   const tasksQuery = useTasks(filters);
   const updateStatus = useUpdateTaskStatus();
@@ -24,6 +30,8 @@ export function TaskBoard({ subtaskTools }: { subtaskTools?: SubtaskToolsSlot } 
   return (
     <div className="flex flex-col gap-4">
       <TaskToolbar filters={filters} onChange={setFilters} onCreate={openCreate} />
+
+      {topPanel?.({ openTask: (id) => setSheet({ type: "task", id }) })}
 
       <TaskList
         tasks={tasksQuery.data}
