@@ -30,7 +30,7 @@ export function CodeScoutPanel({ task }: { task: TaskWithSubtasks }) {
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Code context</h3>
         {repo && (
-          <Button size="sm" variant="ghost" disabled={scout.isPending} onClick={() => scout.mutate()}>
+          <Button type="button" size="sm" variant="ghost" disabled={scout.isPending} onClick={() => scout.mutate()}>
             {scout.isPending ? <Loader2Icon className="animate-spin" /> : <ScanSearchIcon />}
             {scout.isPending ? "Scouting…" : stored ? "Re-scout" : "Scout code"}
           </Button>
