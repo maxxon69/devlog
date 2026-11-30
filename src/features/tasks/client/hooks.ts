@@ -107,3 +107,12 @@ export function useUpdateTaskStatus() {
     onSettled: () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
   });
 }
+
+/** Loads the demo tasks. Every query is refetched: briefs and agent panels depend on the task list. */
+export function useLoadDemo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: tasksApi.loadDemo,
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
+}

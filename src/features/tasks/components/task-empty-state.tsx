@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 
 import type { TaskStatus } from "../domain";
+import { DemoDataButton } from "./demo-data-button";
 
 type Props =
   | { kind: "no-tasks"; onCreate: () => void }
@@ -30,13 +31,17 @@ export function TaskEmptyState(props: Props) {
       title="Clean slate"
       description="Nothing on the log yet. Add the first task — or let the agents help once you have a few."
     >
-      <Button onClick={props.onCreate}>
-        <PlusIcon data-icon="inline-start" />
-        New task
-      </Button>
+      <div className="flex flex-wrap justify-center gap-2">
+        <Button onClick={props.onCreate}>
+          <PlusIcon data-icon="inline-start" />
+          New task
+        </Button>
+        <DemoDataButton variant="outline" />
+      </div>
       <p className="text-xs text-subtle-foreground">
-        Want demo data? Run{" "}
-        <code className="rounded border bg-muted px-1 py-0.5 font-mono text-muted-foreground">npm run db:seed</code>
+        Demo data includes tasks for Code Scout: connect{" "}
+        <code className="rounded border bg-muted px-1 py-0.5 font-mono text-muted-foreground">maxxon69/reelcraft</code>{" "}
+        in the header.
       </p>
     </EmptyState>
   );

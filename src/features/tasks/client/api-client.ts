@@ -2,6 +2,7 @@ import type {
   CreateSubtasksInput,
   CreateTaskInput,
   ListTasksQuery,
+  LoadDemoInput,
   Task,
   TaskListItem,
   TaskWithSubtasks,
@@ -33,6 +34,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const tasksApi = {
+  loadDemo(input: LoadDemoInput) {
+    return request<{ inserted: number; replaced: number }>("/api/demo-data", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
   list(query: Partial<ListTasksQuery>) {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) if (value) params.set(key, value);

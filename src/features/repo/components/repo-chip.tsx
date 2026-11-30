@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { useConnectRepo, useDisconnectRepo, useLinkedRepo, useResyncRepo } from "../client/hooks";
+import { DEMO_REPO_URL } from "../schemas";
 
 /** Header chip: Connect repo, or the linked repo with Resync / Open / Disconnect. */
 export function RepoChip() {
@@ -136,6 +137,20 @@ function ConnectRepoDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               aria-invalid={connect.isError}
             />
             {connect.isError && <p className="text-xs text-destructive">{connect.error.message}</p>}
+            <p className="text-xs text-muted-foreground">
+              No repo handy? Try the demo:{" "}
+              <button
+                type="button"
+                className="font-mono text-primary hover:underline"
+                onClick={() => {
+                  setUrl(DEMO_REPO_URL);
+                  setBranch("");
+                }}
+              >
+                maxxon69/reelcraft
+              </button>{" "}
+              (a vertical micro-drama generator with planted cases for Code Scout)
+            </p>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="repo-branch">Branch (optional)</Label>

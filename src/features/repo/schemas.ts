@@ -3,6 +3,9 @@
  */
 import { z } from "zod";
 
+/** Public demo repo with planted cases for Code Scout (matches the seeded tasks). */
+export const DEMO_REPO_URL = "https://github.com/maxxon69/reelcraft";
+
 const SEGMENT = /^[A-Za-z0-9_.-]{1,100}$/;
 
 /** `https://github.com/owner/repo`, `github.com/owner/repo(.git)(/tree/branch)` or `owner/repo`. */

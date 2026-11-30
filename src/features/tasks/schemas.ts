@@ -115,3 +115,7 @@ export function taskFormSchema({ isSubtask }: { isSubtask: boolean }) {
 
 export type TaskFormInput = z.input<ReturnType<typeof taskFormSchema>>;
 export type TaskFormValues = z.output<ReturnType<typeof taskFormSchema>>;
+
+/** POST /api/demo-data. `reset` replaces every existing task. */
+export const loadDemoSchema = z.object({ reset: z.boolean().default(false) });
+export type LoadDemoInput = z.input<typeof loadDemoSchema>;

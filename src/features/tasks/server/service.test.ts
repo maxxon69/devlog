@@ -61,3 +61,23 @@ describe("tasksService.findRelated", () => {
     expect(tasksService.findRelated(task.id, "google oauth").map((t) => t.id)).toEqual([other.id]);
   });
 });
+
+describe("tasksService.loadDemo", () => {
+  it("loads demo tasks into an empty board", () => {
+    const { inserted, replaced } = tasksService.loadDemo({});
+    expect(replaced).toBe(0);
+    expect(inserted).toBeGreaterThan(5);
+    expect(tasksService.list().map((t) => t.title)).toContain("Episodes render in 16:9 instead of 9:16");
+  });
+
+  it("refuses a non-empty board without reset, and replaces everything with reset", () => {
+    tasksService.create({ title: "My real task", description: "Keep me?" });
+
+    expect(() => tasksService.loadDemo({})).toThrow(DomainError);
+    expect(tasksService.list()).toHaveLength(1);
+
+    const { replaced } = tasksService.loadDemo({ reset: true });
+    expect(replaced).toBe(1);
+    expect(tasksService.list().map((t) => t.title)).not.toContain("My real task");
+  });
+});

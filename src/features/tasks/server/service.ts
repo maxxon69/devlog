@@ -4,12 +4,14 @@ import {
   assertCanAddSubtasks,
   assertCanBeParent,
   assertDescriptionAllowed,
+  DomainError,
   completedAtAfter,
   keywordsFrom,
   NotFoundError,
 } from "../domain";
 import {
   createSubtasksSchema,
+  loadDemoSchema,
   createTaskSchema,
   listTasksQuerySchema,
   type Task,
@@ -26,6 +28,19 @@ import { type TaskRow, tasksRepository as repo } from "./repository";
  * Throws ZodError, DomainError or NotFoundError.
  */
 export const tasksService = {
+  /**
+   * Loads the demo tasks. Refuses to touch a non-empty board unless `reset`
+   * is set, in which case every task (and its code brief) is replaced.
+   */
+  loadDemo(rawInput: unknown = {}): { inserted: number; replaced: number } {
+    const { reset } = loadDemoSchema.parse(rawInput);
+    const existing = repo.count();
+    if (existing > 0 && !reset) {
+      throw new DomainError(`The board already has ${existing} tasks. Confirm replacing them to load demo data.`);
+    }
+    return { inserted: repo.insertDemo(reset), replaced: reset ? existing : 0 };
+  },
+
   list(rawQuery: unknown = {}): TaskListItem[] {
     const query = listTasksQuerySchema.parse(rawQuery);
     return repo.listTopLevel(query).map((row) => ({

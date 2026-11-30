@@ -4,6 +4,7 @@ import { and, asc, desc, eq, isNull, like, ne, or, sql, type SQL } from "drizzle
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { db } from "@/db/client";
+import { countTasks, insertDemoTasks } from "@/db/demo-data";
 import { type NewTaskRow, type TaskRow, tasks } from "@/db/schema";
 
 import { PRIORITY_WEIGHT, type TaskStatus } from "../domain";
@@ -30,6 +31,15 @@ function orderBy(sort: TaskSort, order: SortOrder): SQL[] {
 }
 
 export const tasksRepository = {
+  count(): number {
+    return countTasks(db);
+  },
+
+  /** Demo tasks from `db/demo-data.ts`; `reset` deletes all tasks first. Returns how many were inserted. */
+  insertDemo(reset: boolean): number {
+    return insertDemoTasks(db, { reset });
+  },
+
   /** Top-level tasks with subtask counters. */
   listTopLevel(filter: { status?: TaskStatus; sort: TaskSort; order: SortOrder }): TaskListRow[] {
     return db
