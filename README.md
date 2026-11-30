@@ -38,7 +38,7 @@ Open http://localhost:3000. The SQLite database is created automatically at `./d
 
 ## Architecture
 
-Feature-based Next.js app; route handlers → service → repository (Drizzle/SQLite). Details, module boundaries and the request flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Agreed CRUD behaviour: [docs/CRUD_SPEC.md](docs/CRUD_SPEC.md).
+Feature-based Next.js app; route handlers → service → repository (Drizzle/SQLite). Details, module boundaries and the request flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Agreed CRUD behaviour: [docs/CRUD_SPEC.md](docs/CRUD_SPEC.md). UI design system (dark, Linear-style): [docs/DESIGN.md](docs/DESIGN.md).
 
 ### API
 

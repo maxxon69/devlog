@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { formatDistanceToNowStrict } from "date-fns";
 import { ArrowLeftIcon, Loader2Icon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { RelativeTime } from "@/components/common/relative-time";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -70,7 +70,7 @@ export function TaskSheet({ target, onTargetChange }: Props) {
   return (
     <>
       <Sheet open={target !== null} onOpenChange={(open) => !open && navigate(null)}>
-        <SheetContent className="w-full gap-0 data-[side=right]:sm:max-w-xl">
+        <SheetContent className="w-full gap-0 bg-card data-[side=right]:sm:max-w-xl">
           {target?.type === "create" && (
             <CreateTaskPanel onDirtyChange={onDirtyChange} onCreated={(id) => forceNavigate({ type: "task", id })} />
           )}
@@ -182,7 +182,7 @@ function TaskDetailsPanel({
           </Button>
         )}
         <SheetTitle className="sr-only">{task.title}</SheetTitle>
-        <SheetDescription className="text-xs">
+        <SheetDescription className="font-mono text-xs text-subtle-foreground">
           {isSubtask ? "Subtask" : "Task"} #{task.id} · <TaskTimestamps task={task} />
         </SheetDescription>
       </SheetHeader>
@@ -244,12 +244,21 @@ function TaskDetailsPanel({
 }
 
 function TaskTimestamps({ task }: { task: TaskWithSubtasks }) {
-  const ago = (iso: string) => formatDistanceToNowStrict(new Date(iso), { addSuffix: true });
   return (
     <>
-      created {ago(task.createdAt)}
-      {task.updatedAt !== task.createdAt && <> · updated {ago(task.updatedAt)}</>}
-      {task.completedAt && <> · completed {ago(task.completedAt)}</>}
+      <RelativeTime date={task.createdAt} prefix="created" />
+      {task.updatedAt !== task.createdAt && (
+        <>
+          {" · "}
+          <RelativeTime date={task.updatedAt} prefix="updated" />
+        </>
+      )}
+      {task.completedAt && (
+        <>
+          {" · "}
+          <RelativeTime date={task.completedAt} prefix="completed" />
+        </>
+      )}
     </>
   );
 }

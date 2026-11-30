@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 
 import type { Task } from "../schemas";
 import { useCreateTask } from "../client/hooks";
-import { PriorityBadge } from "./priority-badge";
-import { StatusDot } from "./status-select";
-import { STATUS_LABEL } from "./task-meta";
+import { PriorityIcon } from "./priority-icon";
+import { StatusIcon } from "./status-icon";
+import { PRIORITY_LABEL, STATUS_LABEL } from "./task-meta";
 
 type Props = {
   parentId: number;
@@ -39,7 +39,7 @@ export function SubtaskSection({ parentId, subtasks, onOpenSubtask }: Props) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between">
-        <h3 className="text-sm font-medium">Subtasks</h3>
+        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Subtasks</h3>
         {subtasks.length > 0 && (
           <span className="text-xs text-muted-foreground tabular-nums">
             {done}/{subtasks.length} done
@@ -48,15 +48,15 @@ export function SubtaskSection({ parentId, subtasks, onOpenSubtask }: Props) {
       </div>
 
       {subtasks.length > 0 && (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="flex flex-col divide-y overflow-hidden rounded-md border bg-card">
           {subtasks.map((subtask) => (
             <li key={subtask.id}>
               <button
                 type="button"
                 onClick={() => onOpenSubtask(subtask.id)}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none"
+                className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] transition-colors hover:bg-accent/60 focus-visible:bg-accent/60 focus-visible:outline-none"
               >
-                <StatusDot status={subtask.status} />
+                <StatusIcon status={subtask.status} />
                 <span className="sr-only">{STATUS_LABEL[subtask.status]}</span>
                 <span
                   className={cn(
@@ -66,7 +66,8 @@ export function SubtaskSection({ parentId, subtasks, onOpenSubtask }: Props) {
                 >
                   {subtask.title}
                 </span>
-                <PriorityBadge priority={subtask.priority} />
+                <PriorityIcon priority={subtask.priority} />
+                <span className="sr-only">{PRIORITY_LABEL[subtask.priority]} priority</span>
                 <ChevronRightIcon className="size-4 text-muted-foreground" />
               </button>
             </li>

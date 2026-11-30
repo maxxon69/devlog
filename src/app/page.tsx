@@ -1,14 +1,12 @@
 import { Suspense } from "react";
 
+import { PageHeader } from "@/components/common/page-header";
 import { TaskBoard, TaskListSkeleton } from "@/features/tasks";
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-12">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight">DevLog</h1>
-        <p className="mt-1 text-sm text-muted-foreground">What the team is working on.</p>
-      </header>
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:py-10">
+      <PageHeader title="DevLog" description="What the team is working on." />
 
       {/* TaskBoard reads filters from the URL (useSearchParams), so it needs a Suspense boundary. */}
       <Suspense fallback={<TaskListSkeleton />}>

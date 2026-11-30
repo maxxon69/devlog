@@ -2,6 +2,7 @@
 
 import { AlertCircleIcon } from "lucide-react";
 
+import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -40,14 +41,11 @@ export function TaskList({
 
   if (error && !tasks) {
     return (
-      <div className="flex flex-col items-center rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center">
-        <AlertCircleIcon className="size-6 text-destructive" />
-        <p className="mt-3 font-medium">Couldn&apos;t load tasks</p>
-        <p className="mt-1 text-sm text-muted-foreground">{error.message}</p>
-        <Button variant="outline" className="mt-4" onClick={onRetry}>
+      <EmptyState icon={AlertCircleIcon} tone="destructive" title="Couldn't load tasks" description={error.message}>
+        <Button variant="outline" onClick={onRetry}>
           Try again
         </Button>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -62,7 +60,7 @@ export function TaskList({
   return (
     <ul
       aria-busy={isRefetching}
-      className={cn("flex flex-col gap-3 transition-opacity", isRefetching && "opacity-60")}
+      className={cn("flex flex-col gap-2 transition-opacity", isRefetching && "opacity-60")}
     >
       {tasks.map((task) => (
         <li key={task.id}>

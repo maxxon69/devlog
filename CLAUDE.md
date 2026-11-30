@@ -20,7 +20,7 @@ Enforced by ESLint (`no-restricted-imports` in `eslint.config.mjs`); fix the imp
 - Feature code lives in `src/features/<feature>/`. Import a feature only via `@/features/<f>` (client-safe) or `@/features/<f>/server` (server-only).
 - Only `features/*/server/repository.ts` imports `@/db`.
 - `components/` and `client/` must never import `server/`.
-- `domain.ts` / `schemas.ts` are pure: no React, Next, DB or `server-only`. `lib/` and `components/ui/` never import features.
+- `domain.ts` / `schemas.ts` are pure: no React, Next, DB or `server-only`. `lib/`, `components/ui/` and `components/common/` never import features.
 - Server modules start with `import "server-only"`.
 - Business rules go in `domain.ts` (pure functions), not in routes or components.
 - Route handlers only parse input, call the service, and map errors via `@/lib/http`.
@@ -29,6 +29,7 @@ Enforced by ESLint (`no-restricted-imports` in `eslint.config.mjs`); fix the imp
 ## Conventions
 
 - UI: shadcn/ui components from `@/components/ui`; add new ones with `npx shadcn@latest add <name>`.
+- Look and feel follow `docs/DESIGN.md` (dark only, Linear-style). Use the theme tokens from `globals.css` — no raw Tailwind palette colors. Reusable feature-agnostic pieces go to `@/components/common`, task-specific ones stay in the feature.
 - UI text is in English.
 - Dates: stored as `timestamp_ms`, sent as ISO strings.
 - `README.md` section «Рішення і компроміси» is written by the human author only — never edit it.

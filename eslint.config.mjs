@@ -28,7 +28,7 @@ const boundary = {
   featuresFromShared: {
     regex: "^(@/features|(\\.\\./)+features)(/|$)",
     message:
-      "Shared code (lib/, components/ui/) must not depend on features. Move the shared part here or keep the code inside the feature. See docs/ARCHITECTURE.md › Import rules.",
+      "Shared code (lib/, components/ui/, components/common/) must not depend on features. Move the shared part here or keep the code inside the feature. See docs/ARCHITECTURE.md › Import rules.",
   },
 };
 
@@ -67,7 +67,7 @@ const eslintConfig = defineConfig([
     rules: restrict(featureInternals, db, featuresFromShared),
   },
   {
-    files: ["src/components/ui/**/*.{ts,tsx}"],
+    files: ["src/components/ui/**/*.{ts,tsx}", "src/components/common/**/*.{ts,tsx}"],
     rules: restrict(featureInternals, db, serverFromClient, featuresFromShared),
   },
   {

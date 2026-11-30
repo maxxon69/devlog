@@ -10,11 +10,8 @@ import {
 import { cn } from "@/lib/utils";
 
 import { TASK_STATUSES, type TaskStatus } from "../domain";
-import { STATUS_DOT, STATUS_LABEL } from "./task-meta";
-
-export function StatusDot({ status }: { status: TaskStatus }) {
-  return <span aria-hidden className={cn("size-2 shrink-0 rounded-full", STATUS_DOT[status])} />;
-}
+import { StatusIcon } from "./status-icon";
+import { STATUS_LABEL } from "./task-meta";
 
 type Props = {
   value: TaskStatus;
@@ -30,14 +27,17 @@ export function StatusSelect({ value, onChange, size = "default", className, dis
       <SelectTrigger
         size={size}
         aria-label="Status"
-        className={cn("data-[size=sm]:h-6 data-[size=sm]:rounded-full data-[size=sm]:px-2 data-[size=sm]:text-xs", className)}
+        className={cn(
+          "data-[size=sm]:h-6 data-[size=sm]:gap-1.5 data-[size=sm]:rounded-full data-[size=sm]:bg-transparent data-[size=sm]:px-2 data-[size=sm]:text-xs",
+          className,
+        )}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {TASK_STATUSES.map((status) => (
           <SelectItem key={status} value={status}>
-            <StatusDot status={status} />
+            <StatusIcon status={status} />
             {STATUS_LABEL[status]}
           </SelectItem>
         ))}

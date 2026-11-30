@@ -6,11 +6,11 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
   done: "Done",
 };
 
-/** Small colored dot next to a status. */
-export const STATUS_DOT: Record<TaskStatus, string> = {
-  todo: "bg-muted-foreground/50",
-  "in-progress": "bg-sky-500",
-  done: "bg-emerald-500",
+/** Status color tokens (docs/DESIGN.md › Task semantics). */
+export const STATUS_COLOR: Record<TaskStatus, string> = {
+  todo: "text-status-todo",
+  "in-progress": "text-status-progress",
+  done: "text-status-done",
 };
 
 export const PRIORITY_LABEL: Record<TaskPriority, string> = {
@@ -19,8 +19,16 @@ export const PRIORITY_LABEL: Record<TaskPriority, string> = {
   high: "High",
 };
 
-export const PRIORITY_BADGE: Record<TaskPriority, string> = {
-  low: "bg-muted text-muted-foreground",
-  medium: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  high: "bg-red-500/15 text-red-700 dark:text-red-400",
+/** Priority color tokens (docs/DESIGN.md › Task semantics). */
+export const PRIORITY_COLOR: Record<TaskPriority, string> = {
+  low: "text-priority-low",
+  medium: "text-priority-medium",
+  high: "text-priority-high",
+};
+
+/** How many of the three priority bars are filled. */
+export const PRIORITY_BARS: Record<TaskPriority, 1 | 2 | 3> = {
+  low: 1,
+  medium: 2,
+  high: 3,
 };

@@ -36,6 +36,7 @@ src/
       components/            # TaskBoard, TaskCard, TaskSheet, ...
     agents/                  # next stage
   components/ui/             # shadcn primitives
+  components/common/         # shared feature-agnostic UI (ConfirmDialog, EmptyState, ...)
   db/                        # schema.ts, client.ts (auto-migrate), seed.ts
   lib/                       # cross-cutting helpers (cn, http)
 drizzle/                     # generated SQL migrations (committed)
@@ -50,7 +51,7 @@ Enforced by `no-restricted-imports` in `eslint.config.mjs`: a violation fails `n
 - Exception: `db/schema.ts` imports status/priority enums from `features/tasks/domain.ts` (pure module) so storage and validation share one source of truth.
 - `components/` and `client/` never import `server/`.
 - `schemas.ts` and `domain.ts` are pure (no DB, no React), so both sides can use them and they are easy to unit-test.
-- `lib/` and `components/ui/` are shared and feature-agnostic: they never import `features/` or `@/db`.
+- `lib/`, `components/ui/` and `components/common/` are shared and feature-agnostic: they never import `features/` or `@/db`.
 
 ## Request flow
 

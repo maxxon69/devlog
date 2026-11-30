@@ -1,14 +1,13 @@
 "use client";
 
-import { formatDistanceToNowStrict } from "date-fns";
-import { ListChecksIcon } from "lucide-react";
-
+import { RelativeTime } from "@/components/common/relative-time";
 import { cn } from "@/lib/utils";
 
 import type { TaskStatus } from "../domain";
 import type { TaskListItem } from "../schemas";
-import { PriorityBadge } from "./priority-badge";
+import { PriorityLabel } from "./priority-icon";
 import { StatusSelect } from "./status-select";
+import { SubtaskProgress } from "./subtask-progress";
 
 type Props = {
   task: TaskListItem;
@@ -32,17 +31,17 @@ export function TaskCard({ task, onOpen, onStatusChange }: Props) {
           onOpen(task.id);
         }
       }}
-      className="group cursor-pointer rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/20 hover:bg-accent/40 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="group cursor-pointer rounded-lg border bg-card px-4 py-3 text-left transition-colors outline-none hover:border-white/[0.12] hover:bg-accent/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30"
     >
-      <h3 className={cn("font-medium leading-snug", isDone && "text-muted-foreground line-through")}>
+      <h3 className={cn("text-sm font-medium leading-snug", isDone && "text-muted-foreground line-through")}>
         {task.title}
       </h3>
 
       {task.description && (
-        <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{task.description}</p>
+        <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{task.description}</p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
         {/* Inline status change must not open the Sheet. */}
         <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <StatusSelect
@@ -51,27 +50,13 @@ export function TaskCard({ task, onOpen, onStatusChange }: Props) {
             onChange={(status) => onStatusChange(task.id, status)}
           />
         </div>
-        <PriorityBadge priority={task.priority} />
-        <time dateTime={task.createdAt} className="text-xs text-muted-foreground" title={new Date(task.createdAt).toLocaleString()}>
-          {formatDistanceToNowStrict(new Date(task.createdAt), { addSuffix: true })}
-        </time>
+        <PriorityLabel priority={task.priority} />
+        <RelativeTime date={task.createdAt} className="text-xs text-subtle-foreground" />
 
-        {task.subtaskCount > 0 && <SubtaskProgress done={task.subtaskDoneCount} total={task.subtaskCount} />}
+        {task.subtaskCount > 0 && (
+          <SubtaskProgress done={task.subtaskDoneCount} total={task.subtaskCount} className="ml-auto" />
+        )}
       </div>
     </article>
-  );
-}
-
-function SubtaskProgress({ done, total }: { done: number; total: number }) {
-  return (
-    <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground" title={`${done} of ${total} subtasks done`}>
-      <ListChecksIcon className="size-3.5" />
-      <span className="tabular-nums">
-        {done}/{total} done
-      </span>
-      <div className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
-        <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(done / total) * 100}%` }} />
-      </div>
-    </div>
   );
 }
