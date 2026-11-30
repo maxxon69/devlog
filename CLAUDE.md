@@ -11,6 +11,8 @@ Read before changing a feature: `docs/SPEC.md` (task), `docs/CRUD_SPEC.md` (agre
 - `npm run db:generate` — after changing `src/db/schema.ts`; commit the generated `drizzle/` files
 - `npm run db:seed` — demo data
 
+Claude Code hooks (`.claude/settings.json`): after every Edit/Write of a `.ts/.tsx` file ESLint runs on that file and errors come back to you; before you stop, `typecheck` and `test` run if you edited TS code, and a failure blocks the stop. Fix the cause — don't work around the hooks.
+
 ## Boundaries
 
 Enforced by ESLint (`no-restricted-imports` in `eslint.config.mjs`); fix the import, never disable the rule.
