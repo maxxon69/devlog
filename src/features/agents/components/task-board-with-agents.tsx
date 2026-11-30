@@ -2,6 +2,7 @@
 
 import { TaskBoard } from "@/features/tasks";
 
+import { CodeScoutPanel } from "./code-scout-panel";
 import { DecomposeTools } from "./decompose-tools";
 import { TodayPanel } from "./today-panel";
 
@@ -12,7 +13,12 @@ import { TodayPanel } from "./today-panel";
 export function TaskBoardWithAgents() {
   return (
     <TaskBoard
-      subtaskTools={(task) => <DecomposeTools key={task.id} task={task} />}
+      subtaskTools={(task) => (
+        <div key={task.id} className="flex flex-col gap-3">
+          <CodeScoutPanel task={task} />
+          <DecomposeTools task={task} />
+        </div>
+      )}
       topPanel={({ openTask }) => <TodayPanel onOpenTask={openTask} />}
     />
   );

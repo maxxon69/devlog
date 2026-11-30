@@ -16,6 +16,44 @@ type SeedTask = Omit<NewTaskRow, "id" | "parentId" | "createdAt"> & {
 };
 
 const seed: SeedTask[] = [
+  // --- Code Scout cases: link https://github.com/maxxon69/reelcraft, then "Scout code" on these. ---
+  {
+    title: "Episodes render in 16:9 instead of 9:16",
+    description:
+      "QA reports every generated episode comes out landscape with black bars on phones. Product spec is vertical 9:16 for the app feed.",
+    status: "todo",
+    priority: "high",
+    ageDays: 1,
+  },
+  {
+    title: "Retry failed TTS jobs",
+    description:
+      "One TTS 429 fails the whole episode. Retry transient voice-over failures with backoff instead of failing generation.",
+    status: "todo",
+    priority: "medium",
+    ageDays: 3,
+  },
+  {
+    title: "Add burned-in subtitles to episodes",
+    description: "Most viewers watch muted. Episodes need subtitles burned into the video, readable on a phone.",
+    status: "todo",
+    priority: "medium",
+    ageDays: 8,
+  },
+  {
+    title: "Switch video provider to Kling",
+    description: "Kling gives better motion for drama scenes. Move clip generation from the current Kling integration to the new API version.",
+    status: "todo",
+    priority: "low",
+    ageDays: 5,
+  },
+  {
+    title: "Improve generation quality",
+    description: "Episodes feel off. Make them better.",
+    status: "todo",
+    priority: "medium",
+    ageDays: 9,
+  },
   {
     title: "Fix flaky checkout e2e test",
     description:
