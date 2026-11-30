@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { type TaskWithSubtasks, useCreateSubtasks } from "@/features/tasks";
 
+import { useCodeBrief } from "../client/code-scout";
 import { useDecompose } from "../client/hooks";
 import {
   type AgentTrace,
@@ -39,6 +40,7 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
   const decompose = useDecompose();
   const createSubtasks = useCreateSubtasks();
   const isDone = task.status === "done";
+  const { data: codeBrief } = useCodeBrief(task.id);
 
   function run(next: RunParams) {
     setParams(next);
@@ -87,7 +89,11 @@ export function DecomposeTools({ task }: { task: TaskWithSubtasks }) {
           {decompose.isPending ? "Thinking…" : "Break down with AI"}
         </Button>
         <span className="text-xs text-subtle-foreground">
-          {isDone ? "Done tasks can't be broken down." : "Uses the saved title and description."}
+          {isDone
+            ? "Done tasks can't be broken down."
+            : codeBrief
+              ? `Uses the title, description and the code brief${codeBrief.stale ? " (stale)" : ""}.`
+              : "Uses the saved title and description."}
         </span>
       </div>
     );
