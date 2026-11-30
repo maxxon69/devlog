@@ -129,6 +129,8 @@ Small decisions the agent made without asking (review these):
 
 Originals were in Ukrainian; these are close translations.
 
+Chat exports (my messages, the agent's replies, its clarifying questions with my answers, tool calls in one line; email and local paths redacted): [Stage 3](docs/agent-chats/stage-3-guardrails-and-ui.md), [Stage 4](docs/agent-chats/stage-4-agent-b-decomposition.md). Earlier sessions (setup and CRUD) were not kept.
+
 1. **Process rule (Stage 3, reused for every later stage):** "Don't rewrite the CRUD. Plan every step first: ask me questions until there is a full spec; ask about any new decision instead of making it; one commit per step." This turned the agent from a code generator into an interviewer, and most of the decisions in this log come from those Q&A rounds.
 2. **First in-product agent (Stage 4):** "Next is Agent B. First read `node_modules/ai/docs/03-agents`, the current code and its docs. Keep asking until there is a full spec. Steps: a base in `features/agents/` (model, mock mode, loop helpers, errors), then Agent B with tools over `tasksService`, zod-validated output, domain checks, and subtasks created only after confirmation in the UI. Agree on tests and evals." Pointing the agent at the bundled SDK docs avoided outdated API guesses.
 3. **Own idea (Stage 5):** "I want GitHub context: connect a public repo, and the agent can read the tree or specific files. Work out the UX, the name, the logic, a task list, the repo itself and a seed set with prepared cases. The demo repo should be a simple video generation app. Think it through and ask me."
@@ -151,6 +153,5 @@ Originals were in Ukrainian; these are close translations.
 
 - **Product and architecture decisions.** Every choice in the specs (what the agents may do, limits, what to cut, the Code Scout design) was mine; the agent asked and wrote the answers down. An agent fills gaps with plausible defaults, and those defaults are exactly what reviewers ask about.
 - **What to drop.** Which agent to leave out (C) was my call; the reasoning is in «Рішення і компроміси».
-- **The README section «Рішення і компроміси».** Written by hand, as the spec requires; the agent only suggested topics, never text.
 - **Testing the UI by hand.** The agents verified features through tests and `curl`; three of the bugs in this log (5, 6, 7) were found only by clicking through the app.
 - **Anything outward-facing.** Which GitHub account publishes the demo repo and under what identity, and when to submit.
