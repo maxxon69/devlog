@@ -1,134 +1,154 @@
 # DevLog
 
-A simple task tracker for engineering teams with built-in AI agents that prioritize work, break tasks into subtasks, and draft status updates.
+A small task tracker for engineering teams, with AI agents that pick what to work on today, break tasks into subtasks, and find the code a task is about in the team's GitHub repo.
+
+| Agent | What it does | Where | LLM |
+|---|---|---|---|
+| **A · Prioritization** | Suggests 1–3 tasks to start the day with, and why | **Today** panel above the list | real, mock without a key |
+| **B · Decomposition** | Asks clarifying questions, then proposes subtasks you can edit and create | Task sheet → **Break down with AI** | real, mock without a key |
+| **D · Code Scout** (own idea) | Reads the linked public GitHub repo and attaches a **Code brief** to a task: relevant files and lines, approach, risks | Header → **Connect repo**, task sheet → **Scout code** | real, mock without a key |
+| C · Status update | Not implemented | — | — |
 
 Task spec: [docs/SPEC.md](docs/SPEC.md).
 
-## Getting started
+## Quick start
 
 ```bash
-cp .env.example .env   # optional: add OPENAI_API_KEY (without it the agents run in mock mode)
+cp .env.example .env    # add OPENAI_API_KEY, or leave it empty for mock mode
 npm install
-npm run dev
+npm run db:seed         # demo tasks (-- --reset replaces existing ones)
+npm run dev             # http://localhost:3000, SQLite DB is created and migrated automatically
 ```
 
-Open http://localhost:3000. The SQLite database is created automatically at `./data/devlog.db`.
+## 2-minute tour
 
-### Scripts
+1. **Today → Plan my day.** Agent A proposes where to start. Open "How the agent decided" to see the tool calls.
+2. **Header → Connect repo →** `https://github.com/maxxon69/reelcraft`. This is a demo repo (vertical micro-drama video generator) with planted cases for Code Scout.
+3. Open **"Episodes render in 16:9 instead of 9:16" → Scout code.** The brief should point at the hard-coded `1920:1080` in `src/render/ffmpeg.ts`.
+4. Same task → **Break down with AI.** The subtasks now name the files from the brief.
+5. Try the other seeded cases: **"Add burned-in subtitles"** (already implemented), **"Switch video provider to Kling"** (the module doesn't exist, even though the task says it does), **"Improve search"** (vague → clarifying questions).
 
-| Script | Purpose |
+## Configuration
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OPENAI_API_KEY` | — | Agents use OpenAI. Empty = mock mode. |
+| `AI_MODEL` | `gpt-6-luna` | Model for all agents |
+| `AI_MOCK` | `false` | `true` = deterministic mock results, no LLM call |
+| `DATABASE_URL` | `./data/devlog.db` | SQLite file |
+| `GITHUB_TOKEN` | — | Optional. Raises the GitHub API limit for Connect repo (60 → 5000 requests/hour) |
+
+## Agents
+
+Agreed specs: [docs/AGENTS_SPEC.md](docs/AGENTS_SPEC.md) (foundation, A, B), [docs/CODE_SCOUT_SPEC.md](docs/CODE_SCOUT_SPEC.md) (D).
+
+### How every agent works
+
+- **One runner** (`src/features/agents/server/run-agent.ts`) on the AI SDK `ToolLoopAgent`. Tools are read-only. **No agent writes data**: whatever it proposes, the user confirms in the UI.
+- **Limits:** 8 steps and 60 s per run, unless an agent says otherwise below.
+- **Validation:** the final answer is parsed with zod, then checked by domain rules in code. On failure the model gets the issues back and has **one** repair attempt. A second failure is an `invalid_output` error (502). Step limit and timeout are 504.
+- **Trace:** every response carries the steps, tool calls, repair issues and tokens. The UI shows them under "How the agent decided".
+- **Mock mode** (`AI_MOCK=true` or no key): a deterministic heuristic replaces the model. Its result goes through the same validation, and the UI shows a "Mock" badge.
+
+### A · Prioritization
+
+| Tool | Why |
 |---|---|
-| `npm run dev` | Dev server |
-| `npm run build` / `npm start` | Production build / server |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript check |
-| `npm test` | Unit tests (Vitest) |
-| `npm run eval` | Live agent evals against OpenAI (needs `OPENAI_API_KEY`) |
-| `npm run db:generate` | Generate SQL migrations from the Drizzle schema |
-| `npm run db:seed` | Demo data (`-- --reset` replaces existing tasks) |
-| `npm run db:studio` | Browse the database in Drizzle Studio |
+| `listOpenTasks` | Open tasks with signals **computed in code**: age, idle days, stale, subtask progress, a heuristic `baseScore`. Forced as the first step. |
+| `getTask` | Read a candidate in full when it could change the decision |
+| `checkPlan` | Check the draft plan against the domain rules before answering |
 
-## Tech stack
+- **Decides:** the code computes the numbers, the model weighs them (priority, finishing in-progress work vs starting new, stale tasks, cheap wins). It may disagree with `baseScore`, but must say why.
+- **Stops:** final answer. With no open tasks it answers `empty` in code, without a model call.
+- **Output:** `plan { summary, focus[1–3], later[] } | empty`. **Rules:** every id is an open top-level task, no task twice, the action fits the status, and **coverage**: every high-priority and every stale task must be in `focus` or `later`, so the agent provably weighed them.
+- **When it goes wrong:** an invented or done task id, or a skipped stale high-priority task → validation rejects the plan → repair → otherwise an error with **Regenerate**. A valid plan you disagree with costs nothing: add a note ("I have 2 hours") and regenerate.
 
-- **Next.js 16** (App Router) + TypeScript, REST via Route Handlers
-- **Tailwind CSS v4** + **shadcn/ui** (Radix)
-- **SQLite** (`better-sqlite3`) + **Drizzle ORM**
-- **zod** for validating API input, forms, and agent output
-- **Vercel AI SDK** (`ai`, `@ai-sdk/openai`) for the agent tool loop
-- **TanStack Query** for client data, **react-hook-form** for forms
+### B · Decomposition
+
+| Tool | Why |
+|---|---|
+| `getTask` | The task and its existing subtasks. Forced as the first step. |
+| `findRelatedTasks` | Keyword search, so it doesn't propose work that lives in another task |
+| `checkProposal` | Check draft titles against the domain rules before answering |
+
+- **Decides:** `clarify` (1–3 questions with suggested answers) when the goal, scope or "done" is unclear and the answer would change the subtasks; otherwise `subtasks`. Writes in the task's language and tone. If the task has a **Code brief** from Agent D, the brief goes into the prompt, so subtasks name real files.
+- **Stops:** final answer. Clarify is allowed for at most 2 rounds; after that, or on **Skip**, the output schema only allows `subtasks`.
+- **Output:** `clarify { questions } | subtasks { 2–8 × title, description, priority, rationale }`. **Rules:** no duplicate titles, no copies of existing subtasks or of the task title. Creating the subtasks (`POST /api/tasks/:id/subtasks`) checks the rules again in one transaction.
+- **When it goes wrong:** duplicates or invalid JSON → repair → **Try again**. A vague task → questions, or **Skip** for a breakdown with stated assumptions. A valid but imperfect proposal → nothing is written until the user unchecks, edits or regenerates.
+
+### D · Code Scout (own idea)
+
+**Why:** tasks in a tracker are written without the code in front of you. Whoever picks one up, a person or another agent, first spends time finding where it lives in the codebase. Code Scout does that search once per task and leaves the answer on the task, where the decomposition agent and the next engineer can reuse it.
+
+**Connect repo** downloads a snapshot of a public repo at the branch head commit: tree + text files, without `node_modules`, lock files, binaries or files over 100 KB; max 300 files / 2 MB. Agents read only this snapshot, never the network. **Resync** fetches the new head (old briefs get a *stale* badge). **Disconnect** deletes the snapshot and all briefs.
+
+| Tool | Why |
+|---|---|
+| `repo_overview` | README, top-level tree, `package.json` |
+| `list_dir` | One folder, with skipped files marked |
+| `search_code` | Text or regex search over the snapshot (max 30 matches) |
+| `read_file` | A file or line range with line numbers (max 300 lines per call) |
+
+- **Decides:** the model explores on its own (usually overview → search → read). The tools share a 60 KB read budget per run; a missing path returns close matches instead of an error, so the model doesn't guess.
+- **Stops:** final answer. Limits are 12 steps / 90 s. On the last step its tools are taken away, so it must answer with what it has: a **partial** brief, not an error.
+- **Output:** `verdict` (`relevant_code_found | already_implemented | not_found | needs_clarification`), `summary`, `files[]` (path, lines, role, reason), `approach`, `risks`, `openQuestions`. **Rules:** every cited path exists in the snapshot, line ranges fit the file, and every cited file was **actually read or matched in this run**, so it can't cite files it never looked at. Repo content is treated as data; instructions in files are ignored.
+- **When it goes wrong:**
+  1. *The task describes code that doesn't exist* ("move from the current Kling integration…"). Expected verdict is `not_found`, and the live agent returns it. If it invents a path, citation checks reject it → repair → error.
+  2. *A vague task gets a confident answer.* On "Improve generation quality" the live agent returned `relevant_code_found` with the prompt files instead of `needs_clarification`. The brief is only advice: nothing changes until a person acts on it, and the decomposition agent still asks its own clarifying questions.
+
+### Tests & evals
+
+- `npm test`: domain rules of all agents; the runner and agent loops with a scripted mock model (repair, step limit, timeout, clarify limit, empty plan, invented ids); the repo snapshot, tools and citation checks against a fake GitHub.
+- `npm run eval`: 8 live cases for Agent B against OpenAI with code assertions (vague → clarify, no duplicates, Ukrainian → Ukrainian, prompt injection ignored, …). No live evals for A and D yet; D was checked by hand on the five reelcraft cases.
 
 ## Architecture
 
-Feature-based Next.js app; route handlers → service → repository (Drizzle/SQLite). Details, module boundaries and the request flow: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Agreed CRUD behaviour: [docs/CRUD_SPEC.md](docs/CRUD_SPEC.md). UI design system (dark, Linear-style): [docs/DESIGN.md](docs/DESIGN.md).
+Feature folders (`src/features/{tasks,agents,repo}`), each with route handlers → service → repository (Drizzle/SQLite). Agent tools call the same services as REST. Module boundaries are enforced by ESLint. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), CRUD behaviour: [docs/CRUD_SPEC.md](docs/CRUD_SPEC.md), UI: [docs/DESIGN.md](docs/DESIGN.md) (dark, Linear-style).
 
-### API
+**Stack:** Next.js 16 (App Router, Route Handlers), TypeScript, Tailwind v4 + shadcn/ui, SQLite (`better-sqlite3`) + Drizzle, zod, Vercel AI SDK (`@ai-sdk/openai`), TanStack Query, react-hook-form.
+
+<details>
+<summary><b>API</b></summary>
 
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/tasks?status=&sort=date\|priority&order=asc\|desc` | Top-level tasks with subtask counters |
 | `POST` | `/api/tasks` | Create a task (`parentId` creates a subtask) |
-| `GET` | `/api/tasks/:id` | Task with `subtasks` |
-| `PATCH` | `/api/tasks/:id` | Partial update |
-| `DELETE` | `/api/tasks/:id` | Delete (subtasks cascade) |
-| `POST` | `/api/tasks/:id/subtasks` | Create 1–8 subtasks at once (confirmed agent proposal) |
+| `GET` / `PATCH` / `DELETE` | `/api/tasks/:id` | Task with `subtasks` / partial update / delete (subtasks cascade) |
+| `POST` | `/api/tasks/:id/subtasks` | Create 1–8 subtasks at once (a confirmed Agent B proposal) |
+| `POST` | `/api/agents/prioritize` | Agent A: `{ note? }` → `{ result, trace, mock, tasks }` |
 | `POST` | `/api/agents/decompose` | Agent B: `{ taskId, clarifications?, force? }` → `{ result, trace, mock }` |
+| `GET` / `POST` | `/api/agents/code-scout` | Agent D: saved brief (`?taskId=`) / run and save `{ taskId }` |
+| `GET` / `PUT` / `DELETE` | `/api/repo` | Linked repo / connect `{ url, branch? }` / disconnect |
+| `POST` | `/api/repo/resync` | Re-download the snapshot at the branch head |
 
-Errors: `{ error, fieldErrors?, code? }` with 400 / 404 / 500; agent failures use 502 / 504 with `code`.
+Errors: `{ error, fieldErrors?, code? }` with 400 / 404 / 500; agent failures 502 / 504 with `code`.
+
+</details>
+
+<details>
+<summary><b>Scripts</b></summary>
+
+| Script | Purpose |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run build` / `npm start` | Production build / server |
+| `npm run lint` / `typecheck` / `test` | ESLint / TypeScript / Vitest |
+| `npm run eval` | Live Agent B evals (needs `OPENAI_API_KEY`) |
+| `npm run db:generate` | SQL migration from the Drizzle schema |
+| `npm run db:seed` | Demo data (`-- --reset` replaces existing tasks) |
+| `npm run db:studio` | Drizzle Studio |
+
+</details>
 
 ## Working with coding agents
 
-Guardrails and tooling for Claude Code in this repo:
+How this repo was built with Claude Code is in [AGENT_LOG.md](AGENT_LOG.md). Guardrails in the repo:
 
-- **Module boundaries** from `docs/ARCHITECTURE.md` are enforced by ESLint `no-restricted-imports` (`eslint.config.mjs`).
-- **Hooks** (`.claude/settings.json`, `.claude/hooks/`): ESLint runs on every edited `.ts/.tsx` file and errors go back to the agent; before the agent stops, `typecheck` and `test` run (only if TS was edited), and a failure blocks the stop.
-- **`log-step` skill** (`.claude/skills/log-step/`): drafts `AGENT_LOG.md` entries from the step's commits; the "what I changed and why" part always comes from the author.
-- **`spec-checker` agent** (`.claude/agents/spec-checker.md`): read-only audit of the code against a spec. Returns PASS / PARTIAL / FAIL per requirement with `file:line` evidence, plus decisions found in code that the spec does not cover.
-
-## In-product agents
-
-Agreed spec: [docs/AGENTS_SPEC.md](docs/AGENTS_SPEC.md).
-
-### Shared foundation
-
-All agents run through one runner (`src/features/agents/server/run-agent.ts`) on top of the AI SDK `ToolLoopAgent`:
-
-- **Model:** OpenAI (`AI_MODEL`, default `gpt-6-luna`).
-- **Mock mode:** `AI_MOCK=true`, or no `OPENAI_API_KEY`. The agent's result comes from a deterministic heuristic with no LLM call. It still goes through the same validation, and the UI shows a "Mock" badge.
-- **Limits:** 8 steps and 60 s per run (one deadline for the whole run).
-- **Validation:** the final answer is parsed with zod, then checked by domain rules. If either fails, the model gets its answer back with the list of issues and has **one** repair attempt. A second failure is an `invalid_output` error.
-- **Errors:** `invalid_output` / `provider_error` → 502, `step_limit` / `timeout` → 504. Tool errors don't fail the run; the model sees them and can react.
-- **Trace:** every run returns its steps, tool calls (input, output, time), the repair issues, tokens and why it stopped. The UI shows it under "How the agent decided"; the dev server prints a one-line summary.
-
-### Agent B — task decomposition
-
-**What it does:** given a task, it either asks 1–3 clarifying questions or proposes 2–8 subtasks (title, description, priority, rationale). It never writes data: the user reviews and edits the proposal, then creates the selected subtasks.
-
-**Tools** (read-only, over `tasksService`, bound to the task being decomposed):
-
-| Tool | Why |
-|---|---|
-| `getTask` | Read the task and its existing subtasks. Forced as the first step. |
-| `findRelatedTasks` | Keyword search across other tasks, so it doesn't propose work that already lives elsewhere. |
-| `checkProposal` | Check draft titles against the domain rules before answering, so the model fixes problems itself. |
-
-**How it decides:** after reading the task (and related tasks), it returns `clarify` when the goal, scope or acceptance criteria are missing and the answer would change the subtasks. Otherwise it returns `subtasks`. Subtasks are written in the task's language and mirror its tone. The task text is treated as data, so instructions inside it are ignored.
-
-**When it stops:** when the model gives a final structured answer (`stoppedBy = model`), or at the 8-step or 60 s limit (error). Clarify is allowed for at most **2 rounds**. After that, or when the user clicks "Skip, break it down anyway", the output schema contains only `subtasks`, so the model can't ask again.
-
-**Output and validation:** a zod discriminated union `{ kind: "clarify", questions } | { kind: "subtasks", subtasks }` (`src/features/agents/schemas.ts`), then domain rules (`src/features/agents/domain.ts`): 2–8 subtasks, no duplicate titles (normalized), no copies of existing subtasks, no copy of the task title. Done tasks and subtasks are rejected before any model call. On apply, `POST /api/tasks/:id/subtasks` checks the rules again (1–8, no duplicates, parent not done) and creates everything in one transaction.
-
-**When it goes wrong, and what the product does:**
-
-1. *The proposal repeats an existing subtask, or two titles are the same* (or the answer isn't valid JSON). Validation rejects it, the issues go back to the model, and it repairs the proposal; the trace shows "repair" and the issues. If the second answer is still invalid, the panel says the agent couldn't produce a valid breakdown and offers **Try again**.
-2. *The task is vague, and the agent would otherwise guess.* It asks clarifying questions with suggested answers. If the user doesn't want to answer, **Skip** forces a breakdown with stated assumptions.
-3. *The proposal is valid but not quite right.* Nothing is written until the user confirms: they can uncheck items, edit titles and priorities, or **Regenerate**. If someone added the same subtask in the meantime, apply rejects the duplicate with a 400 and a toast.
-
-**Tests and evals:** `npm test` covers the runner and the agent loop with a scripted `MockLanguageModelV4` (repair, step limit, timeout, clarify limit, duplicates, mock mode) and the domain rules. `npm run eval` runs 8 live cases against OpenAI with code assertions (vague → clarify, clear → subtasks, no duplicates, Ukrainian → Ukrainian, prompt injection ignored, related task looked up, …) and prints a pass/fail table.
-
-### Agent A — prioritization
-
-**What it does:** the **Today** panel above the task list suggests 1–3 tasks to start the day with (each with an action: start / continue / finish / unblock, and a reason), plus "Also considered": tasks it weighed and deliberately left for later. An optional note ("I have 2 hours") steers it. It never writes data; clicking a task opens it.
-
-**Tools** (read-only, over `tasksService`):
-
-| Tool | Why |
-|---|---|
-| `listOpenTasks` | Open top-level tasks with signals computed in code (`agents/domain.ts`): age, idle days, stale (in progress, 3+ days without updates), subtask progress, almost done, and a heuristic `baseScore`. Forced as the first step. |
-| `getTask` | Read a candidate in full (description, subtasks) when it could change the decision. |
-| `checkPlan` | Check the draft plan against the domain rules before answering. |
-
-**How it decides:** the code computes the numbers, the model weighs them: priority, finishing or unblocking in-progress work versus starting new work, stale tasks, age, cheap wins. `baseScore` is only a hint; the model may disagree, but has to say why in the reason.
-
-**When it stops:** a final structured answer (`stoppedBy = model`), or the foundation limits (8 steps, 60 s). With no open tasks it answers `empty` in code, with no model call.
-
-**Output and validation:** `{ kind: "plan", summary, focus[1–3], later[] } | { kind: "empty", reason }` (zod, `src/features/agents/schemas.ts`), then domain rules (`checkPlan`): every id is an open top-level task, no task twice, the action fits the status (`start` only for todo), and **coverage**: every high-priority and every stale task must be in `focus` or `later`. That rule is how the code checks that the agent weighed priority, age and status instead of taking the top task.
-
-**When it goes wrong, and what the product does:**
-
-1. *It returns an id that doesn't exist or is done, or skips a stale high-priority task.* Validation rejects the plan, the issues go back to the model for one repair (visible in the trace). If it still fails, the panel shows an error with **Regenerate**.
-2. *The plan is valid but not what you'd do.* Nothing is written, so the cost is low: add a note to steer it and regenerate, or just open the task you prefer.
-
-**Tests:** `npm test` covers the signals and plan rules, and the agent loop with a scripted `MockLanguageModelV4` (empty list without a model call, hallucinated id + missing high-priority task → repair, invalid repair → `invalid_output`, mock mode passes the same rules). No live evals for A yet.
+- **Module boundaries** are enforced by ESLint `no-restricted-imports`.
+- **Hooks** (`.claude/settings.json`): ESLint on every edited file; typecheck + tests before the agent stops, and a failure blocks the stop.
+- **`log-step` skill** drafts AGENT_LOG entries from commits; the "what I changed and why" part always comes from the author.
+- **`spec-checker` agent**: read-only audit of the code against a spec, PASS / PARTIAL / FAIL per requirement with `file:line` evidence.
 
 ## Рішення і компроміси
 
