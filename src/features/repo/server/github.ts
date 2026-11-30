@@ -7,11 +7,14 @@ import { looksBinary, planSnapshot, type RepoSnapshot } from "../domain";
 const API = "https://api.github.com";
 const RAW = "https://raw.githubusercontent.com";
 const FILE_CONCURRENCY = 8;
+/** Whole snapshot (REST calls + file downloads) must finish within this time. */
+export const SNAPSHOT_TIMEOUT_MS = 45_000;
 
 export type GithubDeps = {
   fetch?: typeof fetch;
   /** Optional; raises the REST rate limit from 60 to 5000 requests/hour. */
   token?: string;
+  timeoutMs?: number;
 };
 
 /** A GitHub request failed in a way the user can act on (maps to HTTP 400 with this message). */
@@ -30,7 +33,17 @@ export async function fetchSnapshot(
   ref: { owner: string; name: string; branch?: string },
   deps: GithubDeps = {},
 ): Promise<RepoSnapshot> {
-  const doFetch = deps.fetch ?? fetch;
+  const baseFetch = deps.fetch ?? fetch;
+  const timeoutMs = deps.timeoutMs ?? SNAPSHOT_TIMEOUT_MS;
+  const signal = AbortSignal.timeout(timeoutMs);
+  const doFetch = async (url: string, init: RequestInit) => {
+    try {
+      return await baseFetch(url, { ...init, signal });
+    } catch (err) {
+      if (signal.aborted) throw new GithubError(`GitHub did not respond within ${timeoutMs / 1000}s, try again`);
+      throw new GithubError(`Could not reach GitHub: ${(err as Error).message}`);
+    }
+  };
   const headers: Record<string, string> = {
     accept: "application/vnd.github+json",
     "x-github-api-version": "2022-11-28",

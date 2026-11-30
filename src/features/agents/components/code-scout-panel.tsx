@@ -10,6 +10,7 @@ import type { TaskWithSubtasks } from "@/features/tasks";
 
 import { useCodeBrief, useCodeScout } from "../client/code-scout";
 import type { CodeBriefVerdict, StoredCodeBrief } from "../code-brief";
+import { agentErrorMessage } from "./agent-error";
 import { AgentTraceView } from "./agent-trace-view";
 
 const VERDICT: Record<CodeBriefVerdict, { label: string; className: string }> = {
@@ -42,18 +43,25 @@ export function CodeScoutPanel({ task }: { task: TaskWithSubtasks }) {
           No repo linked. Use <span className="text-foreground">Connect repo</span> in the header to let Code Scout find
           the relevant code.
         </p>
-      ) : scout.isError ? (
-        <p className="flex items-center gap-1.5 text-xs text-destructive">
-          <TriangleAlertIcon className="size-3.5" /> {scout.error.message}
-        </p>
-      ) : stored ? (
-        <BriefView stored={stored} repo={repo} />
       ) : (
-        !scout.isPending && (
-          <p className="text-xs text-muted-foreground">
-            Code Scout reads {repo.owner}/{repo.name} and finds where this task lives in the code.
-          </p>
-        )
+        <>
+          {scout.isError && (
+            <p className="flex items-center gap-1.5 text-xs text-destructive">
+              <TriangleAlertIcon className="size-3.5" /> {agentErrorMessage(scout.error, "code brief")}
+              {stored && " The previous brief is shown below."}
+            </p>
+          )}
+          {stored ? (
+            <BriefView stored={stored} repo={repo} />
+          ) : (
+            !scout.isPending &&
+            !scout.isError && (
+              <p className="text-xs text-muted-foreground">
+                Code Scout reads {repo.owner}/{repo.name} and finds where this task lives in the code.
+              </p>
+            )
+          )}
+        </>
       )}
     </section>
   );

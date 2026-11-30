@@ -4,6 +4,7 @@ import { ChevronDownIcon, ExternalLinkIcon, GitBranchIcon, Loader2Icon, RefreshC
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { RelativeTime } from "@/components/common/relative-time";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,6 +32,7 @@ import { DEMO_REPO_URL } from "../schemas";
 export function RepoChip() {
   const { data: repo, isLoading } = useLinkedRepo();
   const [open, setOpen] = useState(false);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const resync = useResyncRepo();
   const disconnect = useDisconnectRepo();
 
@@ -73,10 +75,7 @@ export function RepoChip() {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              onSelect={() => {
-                if (!confirm("Unlink the repo? All code briefs will be deleted.")) return;
-                disconnect.mutate(undefined, { onSuccess: () => toast.success("Repo unlinked") });
-              }}
+              onSelect={() => setConfirmDisconnect(true)}
             >
               <UnlinkIcon /> Disconnect
             </DropdownMenuItem>
@@ -88,6 +87,21 @@ export function RepoChip() {
         </Button>
       )}
       <ConnectRepoDialog open={open} onOpenChange={setOpen} />
+      <ConfirmDialog
+        open={confirmDisconnect}
+        onOpenChange={setConfirmDisconnect}
+        title="Disconnect the repo?"
+        description="The code snapshot and all code briefs will be deleted. Tasks stay as they are."
+        confirmLabel="Disconnect"
+        destructive
+        onConfirm={() => {
+          setConfirmDisconnect(false);
+          disconnect.mutate(undefined, {
+            onSuccess: () => toast.success("Repo disconnected"),
+            onError: (e) => toast.error(`Could not disconnect: ${e.message}`),
+          });
+        }}
+      />
     </>
   );
 }

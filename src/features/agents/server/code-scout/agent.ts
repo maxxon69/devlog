@@ -38,7 +38,9 @@ export const codeScoutAgent: AgentDefinition<CodeScoutInput, CodeBrief> = {
       tools: createRepoTools(session),
       output: Output.object({ schema: codeBriefOutputSchema, name: "code_brief" }),
       // Out of steps → no more tools: the model must answer with what it has (partial brief, not an error).
+      // stepNumber restarts at 0 for the repair attempt, so `forced` reflects only the attempt that answered.
       prepareStep: ({ stepNumber }) => {
+        if (stepNumber === 0) state.forced = false;
         if (stepNumber < CODE_SCOUT_MAX_STEPS - 1) return {};
         state.forced = true;
         return { toolChoice: "none" as const };

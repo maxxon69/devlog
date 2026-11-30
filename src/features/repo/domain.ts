@@ -21,6 +21,9 @@ export const TOOL_LIMITS = {
   listDirEntries: 200,
   searchMatches: 30,
   searchPreviewChars: 200,
+  /** Regex search: max pattern length, and lines longer than this are skipped (limits backtracking cost). */
+  regexMaxLength: 100,
+  regexMaxLineChars: 1000,
   readFileLines: 300,
   /** Content returned to the model across all tool calls in one run. */
   runBudgetBytes: 60 * 1024,
@@ -243,13 +246,15 @@ export function searchCode(
 
   let test: (line: string) => boolean;
   if (input.regex) {
+    const unsafe = unsafeRegexReason(input.query);
+    if (unsafe) return { error: "invalid_regex", message: `${unsafe} Use a plain text query instead.` };
     let re: RegExp;
     try {
       re = new RegExp(input.query, "i");
     } catch (err) {
       return { error: "invalid_regex", message: (err as Error).message };
     }
-    test = (line) => re.test(line);
+    test = (line) => line.length <= TOOL_LIMITS.regexMaxLineChars && re.test(line);
   } else {
     const needle = input.query.toLowerCase();
     test = (line) => line.toLowerCase().includes(needle);
@@ -278,6 +283,19 @@ export function searchCode(
   for (const m of matches) session.seenPaths.add(m.path);
   session.charge(matches.reduce((sum, m) => sum + m.path.length + m.preview.length + 8, 0));
   return { matches, truncated, filesSearched };
+}
+
+/**
+ * Model-written regexes run synchronously on the server, so a catastrophic
+ * pattern would block the event loop (a timeout can't interrupt it). Reject
+ * long patterns and nested quantifiers like (a+)+ or (\w*)*.
+ */
+export function unsafeRegexReason(pattern: string): string | null {
+  if (pattern.length > TOOL_LIMITS.regexMaxLength) {
+    return `Regex is longer than ${TOOL_LIMITS.regexMaxLength} characters.`;
+  }
+  if (/\([^)]*[+*][^)]*\)\s*[+*{]/.test(pattern)) return "Nested quantifiers are not allowed.";
+  return null;
 }
 
 export function readFile(

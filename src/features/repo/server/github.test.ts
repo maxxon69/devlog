@@ -90,3 +90,13 @@ describe("fetchSnapshot", () => {
     expect(auth).toBe("Bearer t0k");
   });
 });
+
+describe("fetchSnapshot timeout", () => {
+  it("fails with a clear message when GitHub hangs", async () => {
+    const hanging = ((_: unknown, init?: RequestInit) =>
+      new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("aborted"))))) as typeof fetch;
+    await expect(
+      fetchSnapshot({ owner: "acme", name: "reelcraft" }, { fetch: hanging, timeoutMs: 50 }),
+    ).rejects.toThrow("did not respond within");
+  });
+});

@@ -161,3 +161,19 @@ describe("checkCitations", () => {
     expect(issues[2]).toContain("out of range");
   });
 });
+
+describe("safety guards", () => {
+  it("rejects '.' and '..' as owner or repo name", () => {
+    expect(parseRepoUrl("../reelcraft")).toBeNull();
+    expect(parseRepoUrl("https://github.com/acme/..")).toBeNull();
+    expect(parseRepoUrl("acme/.")).toBeNull();
+  });
+
+  it("rejects catastrophic or long regexes before running them", () => {
+    const session = new RepoSession(snap);
+    expect(searchCode(session, { query: "(a+)+$", regex: true })).toMatchObject({ error: "invalid_regex" });
+    expect(searchCode(session, { query: "(\\w*)*x", regex: true })).toMatchObject({ error: "invalid_regex" });
+    expect(searchCode(session, { query: "a".repeat(101), regex: true })).toMatchObject({ error: "invalid_regex" });
+    expect(searchCode(session, { query: "retry|backoff", regex: true })).toHaveProperty("matches");
+  });
+});

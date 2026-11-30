@@ -16,7 +16,9 @@ export function parseRepoUrl(input: string): { owner: string; name: string; bran
     /^([^/\s]+)\/([^/\s]+)$/.exec(trimmed);
   if (!match) return null;
   const [, owner, name, branch] = match;
-  if (!SEGMENT.test(owner) || !SEGMENT.test(name)) return null;
+  // "." / ".." would turn /repos/{owner}/{name} into another api.github.com path.
+  const valid = (s: string) => SEGMENT.test(s) && s !== "." && s !== "..";
+  if (!valid(owner) || !valid(name)) return null;
   return branch ? { owner, name, branch } : { owner, name };
 }
 
@@ -62,7 +64,7 @@ const repoPath = z
 export const listDirInputSchema = z.object({ path: repoPath });
 
 export const searchCodeInputSchema = z.object({
-  query: z.string().min(2).max(200).describe("Text to find (case-insensitive), e.g. 'retry' or '1920'"),
+  query: z.string().min(2).max(200).describe("Text to find (case-insensitive), e.g. 'retry' or '1920'. Regex max 100 chars."),
   pathPrefix: repoPath.optional().describe("Only search under this folder, e.g. 'src/render'"),
   regex: z.boolean().optional().describe("Treat query as a JavaScript regular expression"),
 });
