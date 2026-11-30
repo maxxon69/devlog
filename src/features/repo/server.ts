@@ -11,3 +11,4 @@ export {
 } from "./domain";
 export { fetchSnapshot, GithubError, type GithubDeps } from "./server/github";
 export { createRepoTools } from "./server/tools";
+export { repoService, type StoredBrief } from "./server/service";
