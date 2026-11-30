@@ -116,5 +116,7 @@ Two levels, following the import rules in `docs/ARCHITECTURE.md` (enforced by ES
 | `PriorityIcon`, `PriorityBadge` | `src/features/tasks/components/priority-icon.tsx` | Bars glyph; outline pill with glyph + label (cards) |
 | `SubtaskProgress` | `src/features/tasks/components/subtask-progress.tsx` | "2/5 done" + `ProgressBar` |
 | `TaskCard`, `TaskSheet`, … | `src/features/tasks/components/` | Feature screens |
+| `TodayPanel`, `DecomposeTools`, `CodeScoutPanel`, `AgentTraceView` | `src/features/agents/components/` | Agent UI, plugged into `TaskBoard` slots |
+| `RepoChip` | `src/features/repo/components/repo-chip.tsx` | Header button / menu for the linked repo + Connect dialog |
 
 `components/common/` is feature-agnostic: it must not import `features/` or `@/db`. Anything that knows about tasks lives in the feature.

@@ -2,7 +2,7 @@
 
 # DevLog — rules for coding agents
 
-Read before changing a feature: `docs/SPEC.md` (task), `docs/CRUD_SPEC.md` (agreed CRUD behaviour), `docs/ARCHITECTURE.md` (structure and boundaries). Do not make product decisions that are not in these docs; ask instead.
+Read before changing a feature: `docs/SPEC.md` (task), `docs/CRUD_SPEC.md` (agreed CRUD behaviour), `docs/ARCHITECTURE.md` (structure and boundaries), `docs/AGENTS_SPEC.md` and `docs/CODE_SCOUT_SPEC.md` (in-product agents). Do not make product decisions that are not in these docs; ask instead.
 
 ## Commands
 

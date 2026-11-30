@@ -2,7 +2,7 @@
 
 Status: **agreed through Q&A**. Every decision in this document was made by the author; the agent only wrote down the answers.
 
-Covers the shared agent foundation (`src/features/agents/`), Agent B (task decomposition) and Agent A (prioritization). Agents C/D will be added here later.
+Covers the shared agent foundation (`src/features/agents/`), Agent B (task decomposition) and Agent A (prioritization). Agent D (Code Scout) has its own spec: `docs/CODE_SCOUT_SPEC.md`. Agent C is not implemented.
 
 ## Requirements from SPEC.md (fixed)
 
@@ -73,6 +73,8 @@ On failure the trace is attached to `AgentError.details` and logged; the client 
 4. The user confirms → `POST /api/tasks/[id]/subtasks` creates the selected subtasks. **The agent never writes data.**
 
 The clarification history lives on the client and is sent with each request; nothing is stored on the server.
+
+If the task has a saved Code brief from Agent D, it is added to the prompt as data (verdict, files with lines, approach, risks, questions; marked if stale). B does not get the repo tools. See `docs/CODE_SCOUT_SPEC.md`.
 
 ### Tools (read-only, over `tasksService`)
 
@@ -195,5 +197,5 @@ After a run: the summary, the ordered focus cards (title, priority and status ba
 ## Out of scope
 
 - Streaming agent progress to the UI.
-- Persisting agent runs or clarification history in the DB.
+- Persisting agent runs or clarification history in the DB (exception: Agent D saves its brief and trace in `code_briefs`, because the brief is meant to be reused).
 - Agent-side writes (tool approvals); creation goes through the apply endpoint only.

@@ -22,11 +22,15 @@ DevLog is a single Next.js app: UI, REST API, and in-product agents run in one p
 ```
 src/
   app/                       # routes only, no business logic
-    page.tsx                 # renders <TaskBoard/>
+    page.tsx                 # header with <RepoChip/>, renders <TaskBoardWithAgents/>
     api/tasks/route.ts       # GET list, POST create
     api/tasks/[id]/route.ts  # GET (with subtasks), PATCH, DELETE
     api/tasks/[id]/subtasks/route.ts  # POST: create confirmed subtasks
+    api/agents/prioritize/route.ts    # POST: Agent A
     api/agents/decompose/route.ts     # POST: Agent B
+    api/agents/code-scout/route.ts    # GET saved brief, POST run: Agent D
+    api/repo/route.ts                 # GET / PUT (connect) / DELETE linked repo
+    api/repo/resync/route.ts          # POST: re-download the snapshot
   features/
     tasks/
       index.ts               # PUBLIC, client-safe
@@ -37,10 +41,11 @@ src/
       server/                # repository.ts, service.ts
       client/                # api-client.ts, query-keys.ts, hooks.ts, use-task-filters.ts
       components/            # TaskBoard, TaskCard, TaskSheet, ...
-    agents/                  # in-product agents: runner, Agent B, UI (see docs/AGENTS_SPEC.md)
+    agents/                  # in-product agents: runner, A, B, D (Code Scout) and their UI (docs/AGENTS_SPEC.md, docs/CODE_SCOUT_SPEC.md)
+    repo/                    # Linked repo: GitHub snapshot, read-only repo tools for agents, Connect repo UI
   components/ui/             # shadcn primitives
   components/common/         # shared feature-agnostic UI (ConfirmDialog, EmptyState, ...)
-  db/                        # schema.ts, client.ts (auto-migrate), seed.ts
+  db/                        # schema.ts (tasks, linked_repos, repo_files, code_briefs), client.ts (auto-migrate on first connection), seed.ts
   lib/                       # cross-cutting helpers (cn, http)
 drizzle/                     # generated SQL migrations (committed)
 ```
